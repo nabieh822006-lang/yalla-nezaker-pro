@@ -8,7 +8,8 @@
 
   var VIDS = [
     { id: 'bricks-en-p1', t: 'Types of Walls and Brick Bonds — Part 1', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p1.mp4', len: '4:16', s_i: 2, u: 2, l: 9 },
-    { id: 'bricks-en-p2', t: 'English and Flemish Bonds — Part 2', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p2.mp4', len: '3:01', s_i: 2, u: 2, l: 12 }
+    { id: 'bricks-en-p2', t: 'English and Flemish Bonds — Part 2', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p2.mp4', len: '3:01', s_i: 2, u: 2, l: 12 },
+    { id: 'bricks-en-p3', t: 'The Stack and Stretcher Bonds — Part 3', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p3.mp4', len: '3:21', s_i: 2, u: 2, l: 10 }
   ];
 
   function studio() {
