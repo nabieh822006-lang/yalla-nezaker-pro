@@ -15,7 +15,7 @@
     model: LS('yn_ai_model') || 'gemini-3.5-flash-lite',
     maxMB: 15
   };
-  var MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+  var MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
 
   var KINDS = [
     { k: 'summary', t: 'ملخص', ic: 'list' },
