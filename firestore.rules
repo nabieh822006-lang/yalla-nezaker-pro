@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function role() { return get(/databases/$(database)/documents/users/$(me())).data.role; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isTeacher() { return signedIn() && role() == 'teacher'; }
+    function isParentOf(uid) { return signedIn() && exists(/databases/$(database)/documents/parentLinks/$(me() + '_' + uid)); }
+    function mySubjects() { return get(/databases/$(database)/documents/users/$(me())).data.subjects; }
+    function notBanned() { return !(exists(/databases/$(database)/documents/users/$(me())) && get(/databases/$(database)/documents/users/$(me())).data.banned == true); }
+
+    // المستخدم نفسه أو الأدمن
+    match /users/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin() || (isTeacher() && resource.data.role == 'student') || isParentOf(uid));
+      allow create: if signedIn() && me() == uid
+                    && request.resource.data.role in ['student', 'teacher', 'parent']
+                    && request.resource.data.banned != true;
+      allow update: if (signedIn() && me() == uid
+                        && request.resource.data.role == resource.data.role
+                        && request.resource.data.banned == resource.data.banned)
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // تقدم الطالب: صاحبه يكتب، الأدمن والمدرس وولي الأمر المرتبط يقرأوا
+    match /progress/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin() || isTeacher() || isParentOf(uid));
+      allow write: if signedIn() && me() == uid && notBanned();
+    }
+
+    // نتائج الامتحانات
+    match /results/{uid}/{doc} {
+      allow read: if signedIn() && (me() == uid || isAdmin() || isTeacher() || isParentOf(uid));
+      allow create: if signedIn() && me() == uid && notBanned();
+      allow update, delete: if isAdmin();
+    }
+
+    // الأونلاين: كل مستخدم يكتب بصمته بس
+    match /presence/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && me() == uid;
+    }
+
+    // كود ولي الأمر: يقرأه أي حد مسجل عشان يربط، لكن ما يقدرش يغيّره
+    match /parentCodes/{code} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /parentLinks/{id} {
+      allow read: if signedIn() && (id == me() + '_' + resource.data.student || isAdmin());
+      allow create: if signedIn() && id == me() + '_' + request.resource.data.student;
+      allow delete: if isAdmin();
+    }
+
+    // تسجيل الطالب في مادة عند مدرس
+    match /enrollments/{id} {
+      allow read: if signedIn() && (resource.data.student == me() || resource.data.teacher == me() || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // لوحة المتصدرين
+    match /board/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && me() == uid && notBanned();
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
