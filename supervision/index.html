@@ -1,0 +1,33 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>لوحة الإشراف — يلا نذاكر</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../app.css">
+<style>body{background:#F4F6F9}</style>
+</head><body>
+<div id="app" class="wrap"></div>
+<div id="toast" class="toast"></div>
+<script defer src="https://www.gstatic.com/firebasejs/12.5.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.5.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore-compat.js"></script>
+<script>
+window.YN = {
+  go: function (fn) { try { fn(); } catch (e) { } },
+  home: function () { if (window.YNP && YNP.landing) YNP.landing(); },
+  account: function () { if (window.YNP && YNP.landing) YNP.landing(); },
+  googleLogin: function () {
+    try {
+      if (!firebase.apps.length) firebase.initializeApp({ apiKey: 'AIzaSyBU-yVhdMtaXyos7CqLsp30CWb3JODPIZI', authDomain: 'yalla-nezaker.firebaseapp.com', projectId: 'yalla-nezaker', storageBucket: 'yalla-nezaker.firebasestorage.app', messagingSenderId: '649053921597', appId: '1:649053921597:web:df5810c8f3fc1252f5e554' });
+      var pr = new firebase.auth.GoogleAuthProvider();
+      firebase.auth().signInWithPopup(pr).then(function (c) {
+        var u = c.user;
+        try { localStorage.setItem('yn_uid', u.uid); localStorage.setItem('yn_email', u.email || ''); localStorage.setItem('yn_name', u.displayName || ''); } catch (e) { }
+        var t = document.getElementById('toast'); if (t) { t.textContent = 'أهلاً ' + (u.displayName || ''); t.className = 'on'; setTimeout(function () { t.className = ''; }, 2200); }
+        if (window.YNP && YNP.route) YNP.route(); else if (window.YNP) YNP.landing();
+      }).catch(function (e) { var t = document.getElementById('toast'); if (t) { t.textContent = 'مش قادر أدخل بجوجل: ' + ((e && e.code) || ''); t.className = 'on'; setTimeout(function () { t.className = ''; }, 2600); } });
+    } catch (e) { }
+  }
+};
+</script>
+<script defer src="app.js"></script>
+</body></html>
