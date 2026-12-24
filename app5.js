@@ -1,0 +1,283 @@
+/* يلا نذاكر — مميزات ذاكرة (الذكاء الاصطناعي) */
+(function () {
+  var YN = window.YN || {};
+  var APP = document.getElementById('app');
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function LS(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function JS(k, d) { try { var v = JSON.parse(LS(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function toast(m) { var t = $('toast'); if (!t) return; t.textContent = m; t.className = 'on'; clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, 2200); }
+  function ic(n, s) { s = s || 20; var d = { back: '<path d="M9 6l6 6-6 6"/>', up: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', card: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 12h4"/>', map: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7l8 1M7.5 8.5l3.5 7.5M16.5 10l-3 6"/>', list: '<path d="M4 7h16M4 12h16M4 17h10"/>', slide: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>', exam: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10l2 2 4-4M8 16h8"/>', trash: '<path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12.5h9.4L17.5 7"/>', warn: '<path d="M12 4 21 19H3z"/><path d="M12 10v4M12 17h.01"/>', save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7"/>', spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>' }[n] || ''; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+
+  /* ===== إعدادات في مكان واحد ===== */
+  var CFG = {
+    endpoint: LS('yn_ai_ep') || 'https://yn-ai-proxy.workers.dev/ai',
+    model: LS('yn_ai_model') || 'gemini-3.5-flash-lite',
+    maxMB: 15
+  };
+  var MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+
+  var KINDS = [
+    { k: 'summary', t: 'ملخص', ic: 'list' },
+    { k: 'questions', t: 'أسئلة', ic: 'exam' },
+    { k: 'mindmap', t: 'خريطة ذهنية', ic: 'map' },
+    { k: 'flashcards', t: 'بطاقات مراجعة', ic: 'card' },
+    { k: 'slides', t: 'شرائح', ic: 'slide' }
+  ];
+  var ST = { file: null, text: '', kinds: { summary: 1, questions: 1 }, busy: false, res: null, lesson: null, tab: 'summary', picked: {} };
+
+  function lessonOptions(sel) {
+    var out = '<option value="">— من غير درس —</option>';
+    (window.S || []).forEach(function (s, i) {
+      s.u.forEach(function (u, j) { u.l.forEach(function (l, k) {
+        var key = i + '-' + j + '-' + k;
+        out += '<option value="' + key + '"' + (key === sel ? ' selected' : '') + '>' + esc(s.ar || s.n) + ' · ' + esc(l[0]) + '</option>';
+      }); });
+    });
+    return out;
+  }
+  function lessonName(key) {
+    var p = String(key || '').split('-'); if (p.length !== 3) return 'درس';
+    var s = (window.S || [])[+p[0]]; if (!s) return 'درس';
+    var u = s.u[+p[1]]; if (!u) return 'درس';
+    var l = u.l[+p[2]]; return l ? l[0] : 'درس';
+  }
+  function items() { return JS('yn_ai_items', {}); }
+  function saveItem(key, kind, data, src) {
+    var all = items(); var arr = all[key] || [];
+    arr.push({ id: 'ai' + Date.now(), kind: kind, data: data, src: src || '', ts: Date.now() });
+    all[key] = arr; LS('yn_ai_items', JSON.stringify(all));
+  }
+  function dropItem(key, id) {
+    var all = items(); all[key] = (all[key] || []).filter(function (x) { return x.id !== id; });
+    LS('yn_ai_items', JSON.stringify(all));
+  }
+
+  /* ===== الشاشة الرئيسية ===== */
+  function hub() {
+    ST.lesson = ST.lesson || (function () { var l = JS('yn_last', null); return l ? (l.i + '-' + l.j + '-' + l.k) : ''; })();
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' الرئيسية</span>' +
+      '<h1>مميزات ذاكرلي</h1><p style="margin:6px 0 0;font-size:12.5px;opacity:.85">ارفع PDF أو صورة أو تسجيل محاضرة — ونطلعلك ملخص وأسئلة وخريطة وبطاقات وشرائح</p></div>';
+    h += '<div class="card"><b style="font-size:14px">١) ارفع الملف أو الصق النص</b>' +
+      '<div id="drop" style="margin-top:10px;border:1.5px dashed var(--bd);border-radius:14px;padding:18px;text-align:center;background:#FBFCFE">' +
+      '<div style="color:var(--nv)">' + ic('up', 22) + '</div>' +
+      '<b style="display:block;font-size:13.5px;margin-top:6px">اختار ملف</b>' +
+      '<small style="color:var(--mut);font-size:11.5px">PDF · صورة · تسجيل صوتي — لحد ' + CFG.maxMB + ' ميجا</small>' +
+      '<input id="f" type="file" accept=".pdf,application/pdf,image/*,audio/*" style="display:block;margin:10px auto 0;font-size:12px;max-width:100%" onchange="YNAI.pick(this)">' +
+      '</div>' +
+      '<div id="fname" style="font-size:12px;color:var(--mut);margin-top:8px">' + (ST.file ? esc(ST.file.name) + ' · ' + (ST.file.size / 1048576).toFixed(1) + ' ميجا' : 'مفيش ملف مختار') + '</div>' +
+      '<label style="display:block;font-size:12px;color:var(--mut);margin-top:14px">أو الصق نص الدرس</label>' +
+      '<textarea id="txt" oninput="YNAI.txt(this.value)" style="width:100%;min-height:84px;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13.5px" placeholder="الصق هنا…">' + esc(ST.text) + '</textarea>' +
+      '</div>';
+    h += '<div class="card"><b style="font-size:14px">٢) اختار اللي عايزه</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' +
+      KINDS.map(function (x) {
+        var on = ST.kinds[x.k];
+        return '<button onclick="YNAI.kind(\'' + x.k + '\')" style="border:1px solid ' + (on ? 'var(--nv)' : 'var(--bd)') + ';background:' + (on ? 'var(--nv)' : '#fff') + ';color:' + (on ? '#fff' : 'var(--nv)') + ';border-radius:999px;padding:8px 13px;font-family:inherit;font-size:12.5px;display:flex;align-items:center;gap:6px">' + ic(x.ic, 15) + ' ' + x.t + '</button>';
+      }).join('') + '</div>' +
+      '<label style="display:block;font-size:12px;color:var(--mut);margin-top:14px">٣) احفظه في أنهي درس</label>' +
+      '<select id="lsel" onchange="YNAI.lessonPick(this.value)" style="width:100%;margin-top:6px;padding:11px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13px;background:#fff">' + lessonOptions(ST.lesson) + '</select>' +
+      '<button class="btn" style="margin-top:14px" onclick="YNAI.run()">' + ic('spark', 18) + (ST.busy ? ' بنجهّز…' : ' شغّل') + '</button>' +
+      '<button class="btn gh" onclick="YN.go(YNAI.settings)">' + ic('gear', 18) + ' إعدادات الاتصال</button>' +
+      '<div id="aiout" style="margin-top:12px"></div></div>';
+    var saved = items()[ST.lesson] || [];
+    h += '<h2 class="h">محفوظ في الدرس' + (ST.lesson ? ' — ' + esc(lessonName(ST.lesson)) : '') + '</h2>';
+    h += saved.length ? saved.map(function (x) {
+      return '<div class="row"><i>' + ic('save', 17) + '</i><div style="flex:1" onclick="YNAI.open(\'' + x.id + '\')"><b>' + kindName(x.kind) + '</b><small>' + new Date(x.ts).toLocaleDateString('ar-EG') + (x.src ? ' · ' + esc(x.src) : '') + '</small></div>' +
+        '<span onclick="YNAI.del(\'' + x.id + '\')" style="color:#B23;padding:6px">' + ic('trash', 17) + '</span></div>';
+    }).join('') : '<div class="card" style="text-align:center;padding:22px"><small style="color:var(--mut);font-size:12.5px">لسه مفيش حاجة محفوظة في الدرس ده</small></div>';
+    APP.innerHTML = h; window.scrollTo(0, 0);
+  }
+  function kindName(k) { var f = KINDS.filter(function (x) { return x.k === k; })[0]; return f ? f.t : k; }
+
+  function settings() {
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YNAI.hub)">' + ic('back', 14) + ' رجوع</span><h1>إعدادات الاتصال</h1></div>' +
+      '<div class="card"><b style="font-size:14px">عنوان السيرفر</b>' +
+      '<p style="font-size:12.5px;color:var(--mut);line-height:1.7;margin:6px 0 8px">المفتاح مينفعش يبقى في التطبيق. البرنامج بيبعت الطلب لسيرفر صغير إحنا شغلينه، والسيرفر هو اللي بيكلم Gemini.</p>' +
+      '<input id="ep" value="' + esc(CFG.endpoint) + '" dir="ltr" style="width:100%;padding:11px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:12.5px">' +
+      '<label style="display:block;font-size:12px;color:var(--mut);margin-top:12px">الموديل</label>' +
+      '<select id="mdl" style="width:100%;margin-top:6px;padding:11px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13px;background:#fff">' +
+      MODELS.map(function (m) { return '<option' + (m === CFG.model ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' +
+      '<button class="btn" onclick="YNAI.saveCfg()">حفظ</button>' +
+      '<button class="btn gh" onclick="YNAI.testCfg()">اختبر الاتصال</button>' +
+      '<div id="tres" style="margin-top:10px;font-size:12.5px"></div></div>';
+    APP.innerHTML = h; window.scrollTo(0, 0);
+  }
+
+  /* ===== التشغيل ===== */
+  function readFile(f) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(',')[1] || ''); };
+      r.onerror = rej; r.readAsDataURL(f);
+    });
+  }
+  function run() {
+    if (ST.busy) return;
+    var kinds = Object.keys(ST.kinds).filter(function (k) { return ST.kinds[k]; });
+    if (!kinds.length) return toast('اختار حاجة واحدة على الأقل');
+    if (!ST.file && !ST.text.trim()) return toast('ارفع ملف أو الصق نص الأول');
+    if (ST.file && ST.file.size > CFG.maxMB * 1048576) return toast('الملف أكبر من ' + CFG.maxMB + ' ميجا — قسّمه');
+    ST.busy = true; out('<div style="color:var(--mut);font-size:12.5px">بنقرا الملف وبنجهّز…</div>');
+    var body = { model: CFG.model, kinds: kinds, lesson: ST.lesson || '', text: ST.text || '' };
+    (ST.file ? readFile(ST.file).then(function (b64) { body.file = { name: ST.file.name, mime: ST.file.type || 'application/octet-stream', data: b64 }; }) : Promise.resolve())
+      .then(function () {
+        return fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      })
+      .then(function (r) { return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('رد غير مفهوم من السيرفر'); } if (!r.ok) throw new Error(j.error || ('خطأ ' + r.status)); return j; }); })
+      .then(function (j) {
+        ST.busy = false; ST.res = j.data || j; ST.tab = kinds[0];
+        out('<div style="color:#1B6E3C;font-size:12.5px">تم ✓ — النتيجة تحت</div>');
+        result();
+      })
+      .catch(function (e) { ST.busy = false; out('<div style="color:#B23;font-size:12.5px">' + esc(e.message || 'مشكلة في الاتصال') + '</div>'); });
+  }
+  function out(h) { var o = $('aiout'); if (o) o.innerHTML = h; }
+
+  /* ===== عرض النتيجة ===== */
+  function result() {
+    var d = ST.res || {};
+    var tabs = Object.keys(d).filter(function (k) { return d[k]; });
+    if (!tabs.length) return toast('مفيش نتيجة');
+    ST.tab = tabs.indexOf(ST.tab) >= 0 ? ST.tab : tabs[0];
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YNAI.hub)">' + ic('back', 14) + ' رجوع</span><h1>' + esc(lessonName(ST.lesson) || 'النتيجة') + '</h1></div>';
+    h += '<div style="display:flex;gap:8px;overflow:auto;padding:2px 0 10px">' + tabs.map(function (k) {
+      var on = k === ST.tab;
+      return '<button onclick="YNAI.tab(\'' + k + '\')" style="white-space:nowrap;border:1px solid ' + (on ? 'var(--nv)' : 'var(--bd)') + ';background:' + (on ? 'var(--nv)' : '#fff') + ';color:' + (on ? '#fff' : 'var(--nv)') + ';border-radius:999px;padding:8px 12px;font-family:inherit;font-size:12.5px">' + kindName(k) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="card">' + render(ST.tab, d[ST.tab]) + '</div>';
+    h += '<button class="btn" onclick="YNAI.save()">' + ic('save', 18) + ' احفظ في الدرس</button>';
+    h += '<button class="btn gh" onclick="YNAI.saveAll()">احفظ كل الأقسام</button>';
+    APP.innerHTML = h; window.scrollTo(0, 0);
+  }
+  function render(kind, d) {
+    if (!d) return '';
+    if (kind === 'summary') {
+      var pts = d.points || d.summary || d;
+      if (typeof pts === 'string') return '<p style="font-size:13.5px;line-height:1.9">' + esc(pts) + '</p>';
+      return (d.title ? '<b style="font-size:15px">' + esc(d.title) + '</b>' : '') + '<ul style="margin:10px 0 0;padding-inline-start:18px;font-size:13.5px;line-height:1.9">' +
+        pts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
+    }
+    if (kind === 'questions') {
+      var qs = d.questions || d;
+      return qs.map(function (q, qi) {
+        var opts = q.options || [];
+        return '<div style="margin-bottom:18px"><b style="font-size:13.5px">' + (qi + 1) + '. ' + esc(q.q || q.question || '') + '</b>' +
+          '<div style="margin-top:8px">' + opts.map(function (o, oi) {
+            return '<div onclick="YNAI.ans(this,' + oi + ',' + (q.answer | 0) + ')" style="border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:13px;cursor:pointer">' + esc(o) + '</div>';
+          }).join('') + '</div>' +
+          (q.why ? '<div style="font-size:12px;color:var(--mut);margin-top:4px">' + esc(q.why) + '</div>' : '') + '</div>';
+      }).join('');
+    }
+    if (kind === 'flashcards') {
+      var cs = d.cards || d;
+      return cs.map(function (c, i) {
+        return '<div class="card" style="margin-bottom:10px;background:#FBFCFE" onclick="this.querySelector(\'small\').style.display=\'block\'">' +
+          '<b style="font-size:13.5px">' + esc(c.front || c.q || '') + '</b><small style="display:none;color:var(--mut);font-size:12.5px;margin-top:6px">' + esc(c.back || c.a || '') + '</small></div>';
+      }).join('') + '<small style="color:var(--mut);font-size:11.5px">دوس على الكارت يبان الجواب</small>';
+    }
+    if (kind === 'slides') {
+      var ss = d.slides || d;
+      return ss.map(function (s, i) {
+        return '<div class="card" style="margin-bottom:10px"><b style="font-size:13.5px">' + (i + 1) + '. ' + esc(s.title || '') + '</b>' +
+          '<ul style="margin:8px 0 0;padding-inline-start:18px;font-size:12.8px;line-height:1.8">' + (s.bullets || []).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>';
+      }).join('');
+    }
+    if (kind === 'mindmap') return mindmap(d);
+    return '<pre style="font-size:11px;white-space:pre-wrap">' + esc(JSON.stringify(d, null, 1)) + '</pre>';
+  }
+  function mindmap(d) {
+    var nodes = []; var W = 320, cx = W / 2;
+    function walk(n, depth, y0) {
+      var kids = n.children || n.branches || [];
+      var h = Math.max(34, kids.length * 26);
+      var y = y0 + h / 2;
+      nodes.push({ t: n.title || n.name || '', x: 24 + depth * 92, y: y, d: depth });
+      kids.forEach(function (k, i) { walk(k, depth + 1, y0 + i * (h / kids.length)); });
+      return h;
+    }
+    walk(d.title ? d : { title: 'الدرس', children: d.children || [] }, 0, 0);
+    var H = Math.max(140, Math.max.apply(null, nodes.map(function (n) { return n.y; })) + 24);
+    return '<div style="overflow:auto"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '">' +
+      nodes.map(function (n) {
+        return '<circle cx="' + (n.x - 8) + '" cy="' + n.y + '" r="4" fill="#F5B942"/><text x="' + (n.x + 2) + '" y="' + (n.y + 4) + '" font-size="' + (n.d ? 10 : 12) + '" fill="#0A2440">' + esc(String(n.t).slice(0, 34)) + '</text>';
+      }).join('') + '</svg></div>';
+  }
+
+  /* ===== أفعال ===== */
+  function pick(inp) { var f = inp.files && inp.files[0]; ST.file = f || null; var el = $('fname'); if (el) el.textContent = f ? f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' ميجا' : 'مفيش ملف مختار'; }
+  function txt(v) { ST.text = v; }
+  function kind(k) { ST.kinds[k] = ST.kinds[k] ? 0 : 1; hub(); }
+  function lessonPick(v) { ST.lesson = v; hub(); }
+  function tab(k) { ST.tab = k; result(); }
+  function ans(el, oi, right) {
+    el.style.background = oi === right ? '#E8F6EE' : '#FDECEC';
+    el.style.borderColor = oi === right ? '#1B6E3C' : '#B23';
+  }
+  function save() {
+    if (!ST.res) return toast('مفيش نتيجة');
+    if (!ST.lesson) return toast('اختار الدرس الأول');
+    saveItem(ST.lesson, ST.tab, ST.res[ST.tab], ST.file ? ST.file.name : 'نص');
+    toast('اتحفظ في الدرس ✓'); hub();
+  }
+  function saveAll() {
+    if (!ST.res) return;
+    if (!ST.lesson) return toast('اختار الدرس الأول');
+    Object.keys(ST.res).forEach(function (k) { if (ST.res[k]) saveItem(ST.lesson, k, ST.res[k], ST.file ? ST.file.name : 'نص'); });
+    toast('اتحفظ كله ✓'); hub();
+  }
+  function open(id) {
+    var arr = items()[ST.lesson] || [];
+    var it = arr.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    ST.res = {}; ST.res[it.kind] = it.data; ST.tab = it.kind; result();
+  }
+  function del(id) { dropItem(ST.lesson, id); hub(); }
+  function saveCfg() {
+    CFG.endpoint = ($('ep') || {}).value || CFG.endpoint;
+    CFG.model = ($('mdl') || {}).value || CFG.model;
+    LS('yn_ai_ep', CFG.endpoint); LS('yn_ai_model', CFG.model);
+    toast('اتحفظ ✓');
+  }
+  function testCfg() {
+    saveCfg();
+    var t = $('tres'); if (t) t.innerHTML = '<span style="color:var(--mut)">بنجرب…</span>';
+    fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ping: 1, model: CFG.model }) })
+      .then(function (r) { return r.text().then(function (x) { var j; try { j = JSON.parse(x); } catch (e) { j = { raw: x }; } if (!r.ok) throw new Error(j.error || ('خطأ ' + r.status)); return j; }); })
+      .then(function (j) { if (t) t.innerHTML = '<span style="color:#1B6E3C">السيرفر شغال ✓ ' + esc(j.model || '') + '</span>'; })
+      .catch(function (e) { if (t) t.innerHTML = '<span style="color:#B23">مش متوصل: ' + esc(e.message) + '</span>'; });
+  }
+
+  /* ===== داخل الدرس ===== */
+  function lessonExtra(i, j, k) {
+    var key = i + '-' + j + '-' + k, arr = items()[key] || [];
+    var host = APP;
+    var box = document.createElement('div');
+    box.innerHTML = '<button class="btn gh" onclick="YNAI.fromLesson(\'' + key + '\')">' + ic('spark', 18) + ' مميزات ذاكرلي (ملخص وأسئلة من ملفك)</button>' +
+      (arr.length ? '<div class="card" style="margin-top:10px"><b style="font-size:13.5px">محفوظ من ذاكرلي</b>' + arr.map(function (x) {
+        return '<div class="row" style="margin-top:6px"><i>' + ic('save', 16) + '</i><div style="flex:1" onclick="YNAI.fromLesson(\'' + key + '\',\'' + x.id + '\')"><b>' + kindName(x.kind) + '</b><small>' + new Date(x.ts).toLocaleDateString('ar-EG') + '</small></div></div>';
+      }).join('') + '</div>' : '');
+    host.appendChild(box);
+  }
+  function fromLesson(key, id) {
+    ST.lesson = key;
+    if (id) { open(id); return; }
+    hub();
+  }
+
+  window.YNAI = { hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
+
+  /* ربط الشاشات القديمة بالجديدة */
+  YN.assistant = function () { hub(); };
+  YN.summary = function () { ST.kinds = { summary: 1 }; hub(); };
+  YN.mind = function () { ST.kinds = { mindmap: 1 }; hub(); };
+  YN.voice = function () { ST.kinds = { summary: 1 }; hub(); };
+  YN.aiScreen = function () { hub(); };
+  YN.videos = function () { if (window.YNS && YNS.studio) YNS.studio(); else hub(); };
+  window.YN = YN;
+  if (window.YNX) window.YNX.needKey = function () { settings(); };
+
+  /* نضيف زرار مميزات ذاكرلي جوه كل درس */
+  var oldLesson = YN.lesson;
+  if (typeof oldLesson === 'function') {
+    YN.lesson = function (i, j, k) { oldLesson(i, j, k); try { lessonExtra(i, j, k); } catch (e) {} };
+  }
+})();
