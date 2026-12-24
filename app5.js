@@ -261,6 +261,55 @@
     return h;
   }
 
+
+  /* ===== المساعد الذكي (شات) ===== */
+  var CH = { busy: false };
+  function chatLoad() { return JS('yn_chat', []) || []; }
+  function chatSave(a) { LS('yn_chat', JSON.stringify(a.slice(-40))); }
+  function chatCtx() {
+    var l = JS('yn_last', null); if (!l) return '';
+    var s = (window.S || [])[l.i]; if (!s) return '';
+    var u = s.u && s.u[l.j], les = u && u.l && u.l[l.k];
+    return (s.ar || s.n) + (les ? ' — ' + les[0] : '');
+  }
+  function bubble(m) {
+    var me = m.role === 'user';
+    return '<div dir="auto" style="align-self:' + (me ? 'flex-start' : 'flex-end') + ';max-width:86%;background:' + (me ? 'var(--nv)' : '#fff') + ';color:' + (me ? '#fff' : 'var(--nv)') + ';border:' + (me ? 'none' : '1px solid var(--bd)') + ';border-radius:16px;padding:11px 13px;font-size:13px;line-height:1.75;text-align:start;white-space:pre-wrap">' + esc(m.text) + '</div>';
+  }
+  function chatRender(extra) {
+    var a = chatLoad();
+    var log = a.length ? a.map(bubble).join('') : '<div class="card" style="text-align:center;padding:22px"><b style="font-size:14px">اسألني أي حاجة</b><p style="font-size:12.5px;color:var(--mut);margin-top:8px;line-height:1.7">مثال: «اشرحلي الفرق بين البيانات والمعلومات» أو «اعملي أسئلة على درس أخلاقيات المعلومات».</p></div>';
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' الرئيسية</span><h1>المساعد الذكي</h1><p style="margin:6px 0 0;font-size:12.5px;opacity:.85">' + (chatCtx() ? esc(chatCtx()) : 'اسأل في أي حاجة في المنهج') + '</p></div>';
+    h += '<div id="chlog" style="display:flex;flex-direction:column;gap:10px;padding:2px 0 10px">' + log + (extra || '') + '</div>';
+    h += '<div class="card"><textarea id="chin" placeholder="اكتب سؤالك…" style="width:100%;min-height:70px;padding:12px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13.5px"></textarea>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" onclick="YNAI.send()">' + ic('spark', 18) + ' ابعت</button>' +
+      '<button class="btn gh" style="flex:0 0 auto" onclick="YNAI.chatClear()">' + ic('trash', 17) + '</button></div></div>';
+    APP.innerHTML = h; window.scrollTo(0, document.body.scrollHeight);
+  }
+  function chat() { CH.busy = false; chatRender(); }
+  function send() {
+    if (CH.busy) return;
+    var el = $('chin'); var q = (el && el.value || '').trim();
+    if (!q) return toast('اكتب سؤالك الأول');
+    var a = chatLoad(); a.push({ role: 'user', text: q }); chatSave(a);
+    CH.busy = true;
+    chatRender('<div id="chthink" dir="auto" style="align-self:flex-end;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:11px 14px;font-size:12.5px;color:var(--mut)">بفكر…</div>');
+    var body = { model: CFG.model, chat: true, context: chatCtx(), messages: a.map(function (m) { return { role: m.role, content: m.text }; }) };
+    fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('رد غير مفهوم من السيرفر'); } if (!r.ok) throw new Error(j.error || ('خطأ ' + r.status)); return j; }); })
+      .then(function (j) {
+        var rep = j.reply || j.answer || j.text || (j.data && (j.data.reply || j.data.answer || j.data.text)) || '';
+        if (!rep) throw new Error('السيرفر رجع رد فاضي');
+        var b = chatLoad(); b.push({ role: 'assistant', text: String(rep) }); chatSave(b);
+        CH.busy = false; chatRender();
+      })
+      .catch(function (e) {
+        CH.busy = false;
+        chatRender('<div dir="auto" style="align-self:flex-end;background:#FDECEC;border:1px solid #F3C6C6;border-radius:16px;padding:11px 14px;font-size:12.5px;color:#B23">' + esc(e.message || 'مش قادر أوصل للمساعد دلوقتي — جرّب تاني') + '</div>');
+      });
+  }
+  function chatClear() { LS('yn_chat', '[]'); chatRender(); toast('اتمسحت المحادثة'); }
+
   /* ===== أفعال ===== */
   function pick(inp) { var f = inp.files && inp.files[0]; ST.file = f || null; var el = $('fname'); if (el) el.textContent = f ? f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' ميجا' : 'مفيش ملف مختار — PDF أو صورة أو تسجيل صوتي، لحد ' + CFG.maxMB; }
   function txt(v) { ST.text = v; }
@@ -322,7 +371,7 @@
     hub();
   }
 
-  window.YNAI = { maxMb2: function () { return CFG.maxMB; }, hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, bag: bag, bagOpen: bagOpen, bagDel: bagDel, scope: scope, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
+  window.YNAI = { maxMb2: function () { return CFG.maxMB; }, hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, chat: chat, send: send, chatClear: chatClear, bag: bag, bagOpen: bagOpen, bagDel: bagDel, scope: scope, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
 
   /* ربط الشاشات القديمة بالجديدة */
   YN.assistant = function () { hub(); };
@@ -335,6 +384,7 @@
   if (window.YNX) window.YNX.needKey = function () { settings(); };
 
   /* نضيف زرار مميزات ذاكرلي جوه كل درس */
+  YN.assistant = chat;
   var oldLesson = YN.lesson;
   if (typeof oldLesson === 'function') {
     YN.lesson = function (i, j, k) { oldLesson(i, j, k); try { lessonExtra(i, j, k); } catch (e) {} };
