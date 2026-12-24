@@ -10,6 +10,10 @@
 
   var FBCFG = { apiKey: 'AIzaSyBU-yVhdMtaXyos7CqLsp30CWb3JODPIZI', authDomain: 'yalla-nezaker.firebaseapp.com', projectId: 'yalla-nezaker', storageBucket: 'yalla-nezaker.firebasestorage.app', messagingSenderId: '649053921597', appId: '1:649053921597:web:df5810c8f3fc1252f5e554' };
   var API = { db: null };
+  /* إيميلات الإدارة — ضيف إيميل البرنامج هنا لما يوصل */
+  var ADMIN_EMAILS = ['yousefsayed1422011@gmail.com'];
+  function myEmail() { try { return ((firebase.auth().currentUser || {}).email || LS('yn_email') || '').toLowerCase(); } catch (e) { return (LS('yn_email') || '').toLowerCase(); } }
+  function isAdminEmail() { var e = myEmail(); return !!e && ADMIN_EMAILS.indexOf(e) >= 0; }
   function db() {
     if (API.db) return API.db;
     try { if (!window.firebase) return null; if (!firebase.apps.length) firebase.initializeApp(FBCFG); API.db = firebase.firestore(); return API.db; } catch (e) { return null; }
@@ -28,6 +32,7 @@
     d.doc('users/' + u).get().then(function (snap) {
       if (!snap.exists) return d.doc('users/' + u).set({ name: LS('yn_name') || 'طالب', email: LS('yn_email') || '', role: 'student', parentCode: code6(u), createdAt: Date.now() }, { merge: true });
       var r = (snap.data() || {}).role; if (r) LS('yn_role', r);
+      if (isAdminEmail() && r !== 'admin') { LS('yn_role', 'admin'); return d.doc('users/' + u).set({ role: 'admin' }, { merge: true }); }
       return null;
     }).catch(function () { });
     d.doc('progress/' + u).set({ done: JS('yn_done', {}), xp: +LS('yn_xp') || 0, updatedAt: Date.now() }, { merge: true }).catch(function () { });
@@ -45,6 +50,90 @@
   function stat(t, v) { return '<div class="tile"><b style="font-size:19px;color:var(--nv)">' + esc(v) + '</b><small>' + esc(t) + '</small></div>'; }
   function roleAr(r) { return ({ student: 'طالب', teacher: 'مدرس', parent: 'ولي أمر', admin: 'إدارة' })[r] || 'طالب'; }
   function gate(msg) { return '<div class="card" style="text-align:center;padding:26px"><div style="color:#B23">' + ic('lock', 26) + '</div><b style="display:block;font-size:14px;margin-top:8px">' + esc(msg) + '</b></div>'; }
+
+
+  /* ===== دخول بالكود (مدرس / إدارة / ولي أمر) ===== */
+  function genCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < 6; i++) o += a[Math.floor(Math.random() * a.length)]; return o; }
+  function anon() {
+    return new Promise(function (res, rej) {
+      try {
+        if (!window.firebase) return rej(new Error('محتاج اتصال'));
+        if (!firebase.apps.length) firebase.initializeApp(FBCFG);
+        var au = firebase.auth();
+        if (au.currentUser) return res(au.currentUser);
+        au.signInAnonymously().then(function (c) { LS('yn_uid', c.user.uid); res(c.user); }).catch(function (e) { rej(e); });
+      } catch (e) { rej(e); }
+    });
+  }
+  function codeLogin() {
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' الرئيسية</span><h1>دخول بكود</h1></div>' +
+      '<div class="card"><b style="font-size:14px">ادخل الكود</b><p style="font-size:12.5px;color:var(--mut);line-height:1.8;margin:8px 0 10px">كود المدرس أو الإدارة من ٦ حروف. ولي الأمر يدخل كود ابنه من نفس المكان.</p>' +
+      '<input id="acode" maxlength="6" dir="ltr" style="width:100%;padding:13px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:18px;letter-spacing:6px;text-align:center;text-transform:uppercase">' +
+      '<button class="btn" onclick="YNP.useCode()">دخول</button><div id="aerr" style="font-size:12.5px;color:#B23;margin-top:8px"></div></div>';
+    APP.innerHTML = h; window.scrollTo(0, 0);
+  }
+  function useCode() {
+    var v = ((document.getElementById('acode') || {}).value || '').trim().toUpperCase();
+    var e = document.getElementById('aerr'); var d = db();
+    if (v.length !== 6) { if (e) e.textContent = 'الكود ٦ حروف بالظبط'; return; }
+    if (!d) { if (e) e.textContent = 'محتاج اتصال بالإنترنت'; return; }
+    if (e) e.textContent = 'بنتحقق…';
+    d.doc('accessCodes/' + v).get().then(function (s) {
+      if (s.exists && s.data().active === false) throw new Error('الكود ملغي — كلّم الإدارة');
+      if (s.exists) {
+        var x = s.data() || {};
+        if (x.role === 'teacher') {
+          return anon().then(function (u) { return d.doc('teachers/' + u.uid).set({ code: v, subject: x.subject || '', name: x.name || '' }, { merge: true }).then(function () { LS('yn_role', 'teacher'); LS('yn_code', v); LS('yn_subject', x.subject || ''); teacher(); }); });
+        }
+        if (x.role === 'admin') {
+          return anon().then(function (u) { return d.doc('admins/' + u.uid).set({ code: v }, { merge: true }).then(function () { LS('yn_role', 'admin'); LS('yn_code', v); admin(); }); });
+        }
+      }
+      return d.doc('parentCodes/' + v).get().then(function (p) {
+        if (!p.exists) throw new Error('الكود مش موجود');
+        LS('yn_parent_child', p.data().uid); LS('yn_role', 'parent'); parent();
+      });
+    }).catch(function (err) { if (e) e.textContent = err.message || 'مش قادر أتحقق من الكود'; });
+  }
+
+  /* توجيه تلقائي حسب الدور بعد جوجل */
+  var lastRole = '';
+  function routeByRole() {
+    var r = LS('yn_role') || ''; if (!r || r === lastRole) return; lastRole = r;
+    if (r === 'admin') { try { admin(); } catch (e) { } }
+    else if (r === 'teacher') { try { teacher(); } catch (e) { } }
+  }
+
+  /* إدارة أكواد المدرسين */
+  function codes() {
+    var d = db(); if (!d) return screen('أكواد المدرسين', gate('محتاج اتصال بالإنترنت'));
+    screen('أكواد المدرسين', '<div class="card"><b style="font-size:14px">كود مدرس جديد</b>' +
+      '<input id="tname" placeholder="اسم المدرس" style="width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13px">' +
+      '<input id="tsubj" placeholder="المادة" style="width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13px">' +
+      '<button class="btn" onclick="YNP.newTeacher()">توليد كود</button><div id="newcode" style="font-size:15px;font-weight:800;color:var(--navy,#0A2440);margin-top:10px;letter-spacing:3px;text-align:center"></div></div>' +
+      '<div id="codelist"></div>');
+    d.collection('accessCodes').limit(50).get().then(function (q) {
+      var arr = []; q.forEach(function (x) { arr.push(Object.assign({ code: x.id }, x.data() || {})); });
+      var box = document.getElementById('codelist'); if (!box) return;
+      box.innerHTML = '<div class="card"><b style="font-size:14px">الأكواد (' + arr.length + ')</b>' + (arr.length ? arr.map(function (c) {
+        return '<div class="row" style="margin-top:8px"><i>' + ic('lock', 16) + '</i><div style="flex:1"><b dir="ltr" style="font-size:13px;letter-spacing:2px">' + esc(c.code) + '</b><small>' + esc(c.name || '') + ' · ' + esc(c.subject || '') + ' · ' + esc(roleAr(c.role)) + (c.active === false ? ' · ملغي' : '') + '</small></div>' +
+          '<span onclick="YNP.revoke(\'' + c.code + '\',' + (c.active === false ? 'true' : 'false') + ')" style="font-size:12px;color:' + (c.active === false ? '#1B6E3C' : '#B23') + ';padding:6px">' + (c.active === false ? 'تفعيل' : 'إلغاء') + '</span></div>';
+      }).join('') : '<small style="color:var(--mut);font-size:12.5px;display:block;margin-top:8px">مفيش أكواد لسه</small>') + '</div>';
+    }).catch(function () { });
+  }
+  function newTeacher() {
+    var d = db(); if (!d) return toast('محتاج اتصال');
+    var nm = (document.getElementById('tname') || {}).value || '', sj = (document.getElementById('tsubj') || {}).value || '';
+    var c = genCode();
+    d.doc('accessCodes/' + c).set({ role: 'teacher', name: nm, subject: sj, active: true, at: Date.now() }).then(function () {
+      var el = document.getElementById('newcode'); if (el) el.textContent = c;
+      toast('اتولد الكود'); setTimeout(codes, 900);
+    }).catch(function () { toast('مش قادر — راجع صلاحياتك'); });
+  }
+  function revoke(code, on) {
+    var d = db(); if (!d) return toast('محتاج اتصال');
+    d.doc('accessCodes/' + code).set({ active: !!on }, { merge: true }).then(function () { toast('اتحدّث'); codes(); }).catch(function () { toast('مش قادر'); });
+  }
 
   /* ===== لوحة ولي الأمر ===== */
   function parent() {
@@ -194,6 +283,7 @@
         return '<div class="row" style="margin-top:8px"><i>' + ic('user', 16) + '</i><div style="flex:1"><b style="font-size:13px">' + esc(u.name || u.id.slice(0, 6)) + '</b><small>' + esc(roleAr(u.role)) + (u.banned ? ' · محظور' : '') + (Date.now() - (pres[u.id] || 0) < 3 * 60000 ? ' · أونلاين' : '') + '</small></div>' +
           '<span onclick="YNP.ban(\'' + u.id + '\',' + (u.banned ? 'false' : 'true') + ')" style="font-size:12px;color:' + (u.banned ? '#1B6E3C' : '#B23') + ';padding:6px">' + (u.banned ? 'فك الباند' : 'باند') + '</span></div>';
       }).join('') : '<small style="color:var(--mut);font-size:12.5px;display:block;margin-top:8px">مفيش مستخدمين لسه</small>') + '</div>';
+      h += '<button class="btn gh" onclick="YN.go(YNP.codes)">إدارة أكواد المدرسين</button>';
       screen('لوحة الإدارة', h);
     }
   }
@@ -202,7 +292,7 @@
     d.doc('users/' + id).set({ banned: v }, { merge: true }).then(function () { toast(v ? 'اتحظر' : 'اتفك'); admin(); }).catch(function () { toast('مش قادر — راجع صلاحياتك'); });
   }
 
-  window.YNP = { student: student, parent: parent, linkChild: linkChild, unlink: unlink, teacher: teacher, admin: admin, ban: ban, sync: syncNow, _db: null, _api: API, _setDb: function (x) { API.db = x; } };
+  window.YNP = { adminEmails: ADMIN_EMAILS, isAdminEmail: isAdminEmail, codes: codes, newTeacher: newTeacher, revoke: revoke, codeLogin: codeLogin, useCode: useCode, student: student, parent: parent, linkChild: linkChild, unlink: unlink, teacher: teacher, admin: admin, ban: ban, sync: syncNow, _db: null, _api: API, _setDb: function (x) { API.db = x; } };
   YN.parent = parent; YN.teacher = teacher; YN.admin = admin;
   window.YN = YN;
 
@@ -216,10 +306,12 @@
         box.innerHTML = '<h2 class="h">لوحات المتابعة</h2>' +
           '<div class="row" onclick="YN.go(YNP.parent)"><i>' + ic('people', 17) + '</i><div><b>لوحة ولي الأمر</b><small>كود الابن + التقرير الأسبوعي</small></div></div>' +
           '<div class="row" onclick="YN.go(YNP.teacher)"><i>' + ic('check', 17) + '</i><div><b>لوحة المدرس</b><small>مادتك وطلبتك</small></div></div>' +
-          '<div class="row" onclick="YN.go(YNP.admin)"><i>' + ic('gear', 17) + '</i><div><b>لوحة الإدارة</b><small>الطلبة والحظر والأونلاين</small></div></div>';
+          '<div class="row" onclick="YN.go(YNP.admin)"><i>' + ic('gear', 17) + '</i><div><b>لوحة الإدارة</b><small>الطلبة والحظر والأونلاين</small></div></div>' +
+          '<div class="row" onclick="YN.go(YNP.codeLogin)"><i>' + ic('lock', 17) + '</i><div><b>دخول بكود</b><small>مدرس أو إدارة أو ولي أمر</small></div></div>';
         APP.appendChild(box);
       } catch (e) { }
     };
   }
   startSync();
+  setInterval(function () { try { routeByRole(); } catch (e) { } }, 3000);
 })();
