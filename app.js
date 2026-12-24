@@ -186,9 +186,9 @@
     var key = i + '-' + j + '-' + k, sm = sum(i, j, k), bk = book(i, j, k);
     APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(function(){YN.subject(' + i + ')})">' + ic('back', 14) + ' ' + esc(s.ar || s.n) + '</span>' +
       '<h1 dir="auto">' + esc(l[0]) + '</h1></div>' +
-      '<div class="body">' + clean(l[1]) + '</div>' +
-      (sm ? '<div class="sum">' + clean(sm) + '</div>' : '') +
-      (bk ? '<div class="body" style="margin-top:10px">' + clean(bk) + '</div>' : '') +
+      '<div class="body" dir="auto" style="text-align:start">' + clean(l[1]) + '</div>' +
+      (sm ? '<div class="sum" dir="auto" style="text-align:start">' + clean(sm) + '</div>' : '') +
+      (bk ? '<div class="body" dir="auto" style="margin-top:10px;text-align:start">' + clean(bk) + '</div>' : '') +
       '<button class="btn" onclick="YN.go(function(){YN.quiz(' + i + ',' + j + ',' + k + ')})">' + ic('exam', 18) + ' امتحن نفسك في الدرس</button>' +
       '<button class="btn gh" onclick="YN.go(function(){YN.cards(' + i + ',' + j + ',' + k + ')})">' + ic('card', 18) + ' كروت مراجعة</button>' +
       '<button class="btn gh" onclick="YN.go(YN.review)">' + ic('repeat', 18) + ' ضيفه للمراجعة</button>';
