@@ -22,20 +22,23 @@
   function myRole() { return LS('yn_role') || ''; }
 
   /* ===== المزامنة ===== */
-  var lastSig = '', parentCodeEnsured = false;
+  var lastSig = '';
   function sig() { return [LS('yn_done') || '', LS('yn_xp') || '', LS('yn_scores') || ''].join('|'); }
-  function code6(u) { var h = 0, s = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < u.length; i++) h = (h * 31 + u.charCodeAt(i)) % 99991; for (var k = 0; k < 6; k++) { h = (h * 7 + 13) % 99991; o += s[h % s.length]; } return o; }
+  function rnd6() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < 6; i++) o += a[Math.floor(Math.random() * a.length)]; return o; }
   function syncNow(force) {
     var d = db(), u = uid(); if (!d || !u) return;
     if (!force && sig() === lastSig) { d.doc('presence/' + u).set({ at: Date.now() }, { merge: true }).catch(function () { }); return; }
     lastSig = sig();
     d.doc('users/' + u).get().then(function (snap) {
-      if (!snap.exists) return d.doc('users/' + u).set({ name: LS('yn_name') || 'طالب', email: LS('yn_email') || '', role: 'student', parentCode: code6(u), createdAt: Date.now() }, { merge: true });
-      var r = (snap.data() || {}).role; if (r) LS('yn_role', r);
+      if (!snap.exists) {
+        var pc0 = rnd6();
+        return d.doc('users/' + u).set({ name: LS('yn_name') || 'طالب', email: LS('yn_email') || '', role: 'student', parentCode: pc0, createdAt: Date.now() }, { merge: true }).then(function () { return d.doc('parentCodes/' + pc0).set({ uid: u, at: Date.now() }, { merge: true }); });
+      }
+      var dt = snap.data() || {}, r = dt.role; if (r) LS('yn_role', r);
       if (isAdminEmail() && r !== 'admin') { LS('yn_role', 'admin'); return d.doc('users/' + u).set({ role: 'admin' }, { merge: true }); }
-      return null;
+      if (!dt.parentCode) { var pc = rnd6(); return d.doc('users/' + u).set({ parentCode: pc }, { merge: true }).then(function () { return d.doc('parentCodes/' + pc).set({ uid: u, at: Date.now() }, { merge: true }); }); }
+      return d.doc('parentCodes/' + dt.parentCode).set({ uid: u, at: Date.now() }, { merge: true });
     }).catch(function () { });
-    if (!parentCodeEnsured) { parentCodeEnsured = true; d.doc('parentCodes/' + code6(u)).set({ uid: u, at: Date.now() }, { merge: true }).catch(function () { }); }
     d.doc('progress/' + u).set({ done: JS('yn_done', {}), xp: +LS('yn_xp') || 0, updatedAt: Date.now() }, { merge: true }).catch(function () { });
     var sc = JS('yn_scores', {});
     Object.keys(sc).forEach(function (k) {
