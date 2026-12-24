@@ -290,7 +290,7 @@
   function chatRender(extra) {
     var a = chatLoad();
     var log = a.length ? a.map(bubble).join('') : '<div class="card" style="text-align:center;padding:22px"><b style="font-size:14px">اسألني أي حاجة</b><p style="font-size:12.5px;color:var(--mut);margin-top:8px;line-height:1.7">مثال: «اشرحلي الفرق بين البيانات والمعلومات» أو «اعملي أسئلة على درس أخلاقيات المعلومات».</p></div>';
-    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' الرئيسية</span><h1>المساعد الذكي</h1><p style="margin:6px 0 0;font-size:12.5px;opacity:.85">' + (ctxLabel() ? esc(ctxLabel()) : 'اسأل في أي حاجة في المنهج') + '</p></div>';
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' الرئيسية</span><h1>المساعد الذكي</h1><p style="margin:6px 0 0;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (ctxLabel() ? esc(ctxLabel()) : 'اسأل في أي حاجة في المنهج') + '</p></div>';
     h += '<div id="chlog" style="display:flex;flex-direction:column;gap:10px;padding:2px 0 10px">' + log + (extra || '') + '</div>';
     h += '<div class="card"><textarea id="chin" placeholder="اكتب سؤالك…" style="width:100%;min-height:70px;padding:12px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13.5px"></textarea>' +
       '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" onclick="YNAI.send()">' + ic('spark', 18) + ' ابعت</button>' +
