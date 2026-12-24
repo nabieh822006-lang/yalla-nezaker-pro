@@ -194,6 +194,12 @@
     { id: 'old-8-3-1', t: '4.2 General Revision — Group 2: Reading Comprehension', s: 'English – Industrial Students · Lesson 2', src: 'https://yallanezaker.github.io/yalla-nezaker/videos/lesson_e_4_2.mp4', len: '1:24', s_i: 8, u: 3, l: 1 },
     { id: 'old-8-3-2', t: '4.3 General Revision — Group 3: Writing', s: 'English – Industrial Students · Lesson 3', src: 'https://yallanezaker.github.io/yalla-nezaker/videos/lesson_e_4_3.mp4', len: '1:15', s_i: 8, u: 3, l: 2 },
     { id: 'old-8-4-0', t: '5.1 Glossary — Key Terms by Unit', s: 'English – Industrial Students · Lesson 1', src: 'https://yallanezaker.github.io/yalla-nezaker/videos/lesson_e_5_1.mp4', len: '1:06', s_i: 8, u: 4, l: 0 },
+    { id: 'nat3-1', t: 'مفهوم الشباب وخصائصه', s: 'التربية الوطنية · الفصل الثالث', src: 'video/lesson-NAT3_1.mp4', len: '2:47', s_i: 6, u: 2, l: 0 },
+    { id: 'nat3-2', t: 'المخاطر والسياسات الوطنية ومشاركة الشباب', s: 'التربية الوطنية · الفصل الثالث', src: 'video/lesson-NAT3_2.mp4', len: '3:10', s_i: 6, u: 2, l: 1 },
+    { id: 'nat3-3', t: 'مشاركة الشباب في تحقيق التنمية المجتمعية', s: 'التربية الوطنية · الفصل الثالث', src: 'video/lesson-NAT3_3.mp4', len: '3:06', s_i: 6, u: 2, l: 2 },
+    { id: 'nat4-1', t: 'زكي نجيب محمود', s: 'التربية الوطنية · الفصل الرابع', src: 'video/lesson-NAT4_1.mp4', len: '2:50', s_i: 6, u: 3, l: 0 },
+    { id: 'nat4-2', t: 'علي مصطفى مشرفة', s: 'التربية الوطنية · الفصل الرابع', src: 'video/lesson-NAT4_2.mp4', len: '2:37', s_i: 6, u: 3, l: 1 },
+    { id: 'nat4-3', t: 'سميرة موسى', s: 'التربية الوطنية · الفصل الرابع', src: 'video/lesson-NAT4_3.mp4', len: '2:30', s_i: 6, u: 3, l: 2 },
   ];
 
   function studio() {
