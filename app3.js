@@ -127,17 +127,30 @@
 
   /* ===== كارت النهاردة على الرئيسية ===== */
   function todayCard() {
-    var items = todaysReview();
-    if (!items.length) {
+    var groups = {};
+    var order = [];
+    exams().forEach(function (e) {
+      var d = daysTo(e); if (d < 0) return;
+      var p = planFor(e);
+      if (!p.per.length) return;
+      var id = e.id;
+      if (!groups[id]) { groups[id] = { e: e, d: d, items: [] }; order.push(id); }
+      p.per.slice(0, 3).forEach(function (x) { groups[id].items.push(x); });
+    });
+    if (!order.length) {
       return '<div class="box" onclick="YN.go(YNX.reviews)"><div class="bh"><b>النهاردة تراجع إيه</b><span>ضيف جدول امتحاناتك ›</span></div>' +
         '<p style="font-size:13px;color:var(--mut);margin:0">مفيش امتحانات متسجلة — ضيف مواعيدك وهنبني لك خطة مراجعة يومية.</p></div>';
     }
-    var head = items[0];
-    return '<div class="box" onclick="YN.go(YNX.reviews)"><div class="bh"><b>النهاردة تراجع إيه</b><span>خطة كاملة ›</span></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span class="chip" style="background:var(--soft);color:var(--navy)">باقي <bdi dir="ltr">' + head.d + '</bdi> يوم على ' + esc((head.e.t || '').slice(0, 22)) + '</span></div>' +
-      items.map(function (x) {
-        return '<div class="lrow" style="padding:9px 11px" onclick="event.stopPropagation();YN.go(function(){YN.lesson(' + x.x.s + ',' + x.x.u + ',' + x.x.l + ')})"><i>' + ic('book', 14) + '</i><div><b style="font-size:13px">' + esc(x.x.t) + '</b><small>' + esc(x.x.sn) + '</small></div></div>';
-      }).join('') + '</div>';
+    var h = '<div class="box" onclick="YN.go(YNX.reviews)"><div class="bh"><b>النهاردة تراجع إيه</b><span>خطة كاملة ›</span></div>';
+    order.forEach(function (id) {
+      var g = groups[id];
+      h += '<div style="display:flex;align-items:center;gap:8px;margin:2px 2px 6px"><span style="font-size:12px;font-weight:800;color:var(--nv)">' + esc((g.e.t || 'امتحان').slice(0, 30)) + '</span>' +
+        '<span style="font-size:11px;color:#8A6212;background:#FDF1D6;border-radius:8px;padding:2px 7px">باقي <bdi dir="ltr">' + g.d + '</bdi> يوم</span></div>';
+      h += g.items.map(function (x) {
+        return '<div class="lrow" style="padding:9px 11px" onclick="event.stopPropagation();YN.go(function(){YN.lesson(' + x.s + ',' + x.u + ',' + x.l + ')})"><i>' + ic('book', 14) + '</i><div><b style="font-size:13px">' + esc(x.t) + '</b><small>' + esc(x.sn) + '</small></div></div>';
+      }).join('');
+    });
+    return h + '</div>';
   }
   function injectHome() {
     try {
