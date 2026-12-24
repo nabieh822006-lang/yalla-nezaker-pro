@@ -298,5 +298,4 @@
   window.YN = YN;
 
   startSync();
-  setInterval(function () { try { routeByRole(); } catch (e) { } }, 3000);
 })();
