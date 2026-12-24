@@ -267,14 +267,25 @@
   function chatLoad() { return JS('yn_chat', []) || []; }
   function chatSave(a) { LS('yn_chat', JSON.stringify(a.slice(-40))); }
   function chatCtx() {
-    var l = JS('yn_last', null); if (!l) return '';
-    var s = (window.S || [])[l.i]; if (!s) return '';
-    var u = s.u && s.u[l.j], les = u && u.l && u.l[l.k];
-    return (s.ar || s.n) + (les ? ' — ' + les[0] : '');
+    var l = JS('yn_last', null); if (!l) return {};
+    var s = (window.S || [])[l.i]; if (!s) return {};
+    var u = s.u && s.u[l.j], les = u && u.l && u.l[k2(l)];
+    var body = les ? String(les[1] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    var les_txt = les ? (String(les[0] || '') + (body ? ': ' + body : '')) : '';
+    return { subject: String((s.ar || s.n) || '').slice(0, 200), lesson: les_txt.slice(0, 3000) };
+  }
+  function k2(l) { return l && l.k != null ? l.k : 0; }
+  function ctxLabel() { var c = chatCtx(); return c.subject ? (c.subject + (c.lesson ? ' — ' + c.lesson : '')) : ''; }
+  function mdLite(t) {
+    var x = esc(String(t || ''));
+    x = x.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    x = x.replace(/^\s*[-*]\s+/gm, '• ');
+    x = x.replace(/\n{3,}/g, '\n\n');
+    return x;
   }
   function bubble(m) {
     var me = m.role === 'user';
-    return '<div dir="auto" style="align-self:' + (me ? 'flex-start' : 'flex-end') + ';max-width:86%;background:' + (me ? 'var(--nv)' : '#fff') + ';color:' + (me ? '#fff' : 'var(--nv)') + ';border:' + (me ? 'none' : '1px solid var(--bd)') + ';border-radius:16px;padding:11px 13px;font-size:13px;line-height:1.75;text-align:start;white-space:pre-wrap">' + esc(m.text) + '</div>';
+    return '<div dir="auto" style="align-self:' + (me ? 'flex-start' : 'flex-end') + ';max-width:86%;background:' + (me ? 'var(--nv)' : '#fff') + ';color:' + (me ? '#fff' : 'var(--nv)') + ';border:' + (me ? 'none' : '1px solid var(--bd)') + ';border-radius:16px;padding:11px 13px;font-size:13px;line-height:1.75;text-align:start;white-space:pre-wrap">' + (me ? esc(m.text) : mdLite(m.text)) + '</div>';
   }
   function chatRender(extra) {
     var a = chatLoad();
@@ -294,11 +305,11 @@
     var a = chatLoad(); a.push({ role: 'user', text: q }); chatSave(a);
     CH.busy = true;
     chatRender('<div id="chthink" dir="auto" style="align-self:flex-end;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:11px 14px;font-size:12.5px;color:var(--mut)">بفكر…</div>');
-    var body = { model: CFG.model, chat: true, context: chatCtx(), messages: a.map(function (m) { return { role: m.role, content: m.text }; }) };
+    var body = { mode: 'chat', model: CFG.model, context: chatCtx(), messages: a.slice(-20).map(function (m) { return { role: m.role, content: m.text }; }) };
     fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('رد غير مفهوم من السيرفر'); } if (!r.ok) throw new Error(j.error || ('خطأ ' + r.status)); return j; }); })
       .then(function (j) {
-        var rep = j.reply || j.answer || j.text || (j.data && (j.data.reply || j.data.answer || j.data.text)) || '';
+        var rep = (j.data && (j.data.reply || j.data.answer)) || j.reply || j.answer || j.text || '';
         if (!rep) throw new Error('السيرفر رجع رد فاضي');
         var b = chatLoad(); b.push({ role: 'assistant', text: String(rep) }); chatSave(b);
         CH.busy = false; chatRender();
