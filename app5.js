@@ -235,21 +235,30 @@
     return '<pre style="font-size:11px;white-space:pre-wrap">' + esc(JSON.stringify(d, null, 1)) + '</pre>';
   }
   function mindmap(d) {
-    var nodes = []; var W = 320, cx = W / 2;
-    function walk(n, depth, y0) {
-      var kids = n.children || n.branches || [];
-      var h = Math.max(34, kids.length * 26);
-      var y = y0 + h / 2;
-      nodes.push({ t: n.title || n.name || '', x: 24 + depth * 92, y: y, d: depth });
-      kids.forEach(function (k, i) { walk(k, depth + 1, y0 + i * (h / kids.length)); });
+    var root = (d && (d.title || d.name)) || 'خريطة ذهنية';
+    var branches = (d && (d.children || d.branches)) || [];
+    function nm(x) { return typeof x === 'string' ? x : (x.title || x.name || x.label || ''); }
+    function kids(x) { return (typeof x === 'object' && (x.children || x.branches || x.items || x.points)) || []; }
+    var h = '<div dir="rtl" style="padding:6px 2px 2px">' +
+      '<div style="margin:0 auto;max-width:430px;background:var(--nv);color:#fff;border-radius:16px;padding:15px 18px;text-align:center;font-weight:800;font-size:15px;line-height:1.5" dir="auto">' + esc(root) + '</div>' +
+      '<div style="height:20px;width:2px;background:#DCE3EC;margin:0 auto"></div>';
+    if (!branches.length) {
+      h += '<div style="text-align:center;color:var(--mut);font-size:12.5px">مفيش فروع في الخريطة</div></div>';
       return h;
     }
-    walk(d.title ? d : { title: 'الدرس', children: d.children || [] }, 0, 0);
-    var H = Math.max(140, Math.max.apply(null, nodes.map(function (n) { return n.y; })) + 24);
-    return '<div style="overflow:auto"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '">' +
-      nodes.map(function (n) {
-        return '<circle cx="' + (n.x - 8) + '" cy="' + n.y + '" r="4" fill="#F5B942"/><text x="' + (n.x + 2) + '" y="' + (n.y + 4) + '" font-size="' + (n.d ? 10 : 12) + '" fill="#0A2440">' + esc(String(n.t).slice(0, 34)) + '</text>';
-      }).join('') + '</svg></div>';
+    h += '<div style="position:relative;padding-right:20px">' +
+      '<span style="position:absolute;top:0;bottom:18px;right:7px;width:2px;background:#DCE3EC"></span>' +
+      branches.map(function (b) {
+        var t = nm(b), ch = kids(b);
+        return '<div style="position:relative;background:#fff;border:1px solid #E3E8EF;border-radius:14px;padding:12px 14px;margin-bottom:10px">' +
+          '<span style="position:absolute;right:-13px;top:24px;width:13px;height:2px;background:#DCE3EC"></span>' +
+          '<b style="display:block;color:var(--nv);font-size:13.5px;line-height:1.5" dir="auto">' + esc(t) + '</b>' +
+          (ch.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">' + ch.map(function (c) {
+            return '<span style="background:#F1F5FA;border:1px solid #E3E8EF;border-radius:999px;padding:5px 11px;font-size:11.5px;color:#33475B;line-height:1.4" dir="auto">' + esc(nm(c)) + '</span>';
+          }).join('') + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div></div>';
+    return h;
   }
 
   /* ===== أفعال ===== */
