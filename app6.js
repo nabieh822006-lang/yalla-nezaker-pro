@@ -162,7 +162,7 @@
       if (!s.exists) throw new Error('الكود مش موجود — راجع ابنك');
       var cu = s.data().uid; LS('yn_parent_child', cu);
       var id = uid() + '_' + cu;
-      return d.doc('parentLinks/' + id).set({ student: cu, parent: uid(), at: Date.now() }, { merge: true }).then(function () { dash(cu); });
+      return d.doc('parentLinks/' + id).set({ student: cu, parent: uid(), at: Date.now(), code: v }, { merge: true }).then(function () { dash(cu); });
     }).catch(function (err) { if (e) e.textContent = err.message || 'مش عارف أتحقق من الكود'; });
   }
   function dash(cu) {
