@@ -7,7 +7,7 @@
   function LS(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function JS(k, d) { try { var v = JSON.parse(LS(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
   function toast(m) { var t = $('toast'); if (!t) return; t.textContent = m; t.className = 'on'; clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, 2200); }
-  function ic(n, s) { s = s || 20; var d = { back: '<path d="M9 6l6 6-6 6"/>', up: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', card: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 12h4"/>', map: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7l8 1M7.5 8.5l3.5 7.5M16.5 10l-3 6"/>', list: '<path d="M4 7h16M4 12h16M4 17h10"/>', slide: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>', exam: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10l2 2 4-4M8 16h8"/>', trash: '<path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12.5h9.4L17.5 7"/>', warn: '<path d="M12 4 21 19H3z"/><path d="M12 10v4M12 17h.01"/>', save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7"/>', spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>' }[n] || ''; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+  function ic(n, s) { s = s || 20; var d = { back: '<path d="M9 6l6 6-6 6"/>', up: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', bag: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', card: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 12h4"/>', map: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7l8 1M7.5 8.5l3.5 7.5M16.5 10l-3 6"/>', list: '<path d="M4 7h16M4 12h16M4 17h10"/>', slide: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>', exam: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10l2 2 4-4M8 16h8"/>', trash: '<path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12.5h9.4L17.5 7"/>', warn: '<path d="M12 4 21 19H3z"/><path d="M12 10v4M12 17h.01"/>', save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7"/>', spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>' }[n] || ''; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
 
   /* ===== إعدادات في مكان واحد ===== */
   var CFG = {
@@ -27,7 +27,8 @@
   var ST = { file: null, text: '', kinds: { summary: 1, questions: 1 }, busy: false, res: null, lesson: null, tab: 'summary', picked: {} };
 
   function lessonOptions(sel) {
-    var out = '<option value="">— من غير درس —</option>';
+    var out = '<option value="__bag"' + (sel === '__bag' ? ' selected' : '') + '>شنطتي — من غير درس</option>';
+    out += '<option value="">— من غير درس —</option>';
     (window.S || []).forEach(function (s, i) {
       s.u.forEach(function (u, j) { u.l.forEach(function (l, k) {
         var key = i + '-' + j + '-' + k;
@@ -37,6 +38,7 @@
     return out;
   }
   function lessonName(key) {
+    if (key === '__bag') return 'شنطتي';
     var p = String(key || '').split('-'); if (p.length !== 3) return 'درس';
     var s = (window.S || [])[+p[0]]; if (!s) return 'درس';
     var u = s.u[+p[1]]; if (!u) return 'درس';
@@ -74,6 +76,7 @@
       }).join('') + '</div>' +
       '<label style="display:block;font-size:12px;color:var(--mut);margin-top:14px">٣) احفظه في أنهي درس</label>' +
       '<select id="lsel" onchange="YNAI.lessonPick(this.value)" style="width:100%;margin-top:6px;padding:11px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13px;background:#fff">' + lessonOptions(ST.lesson) + '</select>' +
+      '<button class="btn gh" style="margin-top:10px" onclick="YN.go(YNAI.bag)">' + ic('bag', 18) + ' شنطتي (' + ((items()['__bag'] || []).length) + ')</button>' +
       '<button class="btn" style="margin-top:14px" onclick="YNAI.run()">' + ic('spark', 18) + (ST.busy ? ' بنجهّز…' : ' شغّل') + '</button>' +
       '<button class="btn gh" onclick="YN.go(YNAI.settings)">' + ic('gear', 18) + ' إعدادات الاتصال</button>' +
       '<div id="aiout" style="margin-top:12px"></div></div>';
@@ -86,6 +89,46 @@
     APP.innerHTML = h; window.scrollTo(0, 0);
   }
   function kindName(k) { var f = KINDS.filter(function (x) { return x.k === k; })[0]; return f ? f.t : k; }
+
+
+  /* ===== شنطتي ===== */
+  function bag() {
+    var arr = (items()['__bag'] || []).slice().sort(function (a, b) { return b.ts - a.ts; });
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YNAI.hub)">' + ic('back', 14) + ' رجوع</span><h1>شنطتي</h1><p style="margin:6px 0 0;font-size:12.5px;opacity:.85">كل اللي حفظته من غير ما تربطه بدروس — ' + arr.length + ' حاجة</p></div>';
+    if (!arr.length) {
+      h += '<div class="card" style="text-align:center;padding:28px"><b style="font-size:14px">شنطتك فاضية</b><p style="font-size:12.5px;color:var(--mut);margin-top:8px;line-height:1.7">من «مميزات ذاكري» اختار «شنطتي» بدل الدرس، وأي ملخص أو أسئلة أو خريطة هتتحفظ هنا.</p></div>';
+    } else {
+      var groups = {};
+      arr.forEach(function (x) { var d = new Date(x.ts); var k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); (groups[k] = groups[k] || []).push(x); });
+      Object.keys(groups).forEach(function (k) {
+        var d = new Date(groups[k][0].ts);
+        h += '<h2 class="h" style="font-size:12.5px;color:var(--mut);margin:14px 2px 8px">' + d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }) + '</h2>';
+        h += groups[k].map(function (x) {
+          var prev = preview(x.kind, x.data);
+          return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><div style="display:flex;align-items:flex-start;gap:10px">' +
+            '<span style="width:34px;height:34px;border-radius:11px;background:var(--soft);color:var(--nv);display:grid;place-items:center;flex:0 0 34px">' + ic('save', 16) + '</span>' +
+            '<div style="flex:1;min-width:0" onclick="YNAI.bagOpen(\'' + x.id + '\')"><b style="font-size:13.5px;display:block">' + kindName(x.kind) + '</b>' +
+            '<small style="display:block;color:var(--mut);font-size:11.5px;margin-top:3px;line-height:1.5" dir="auto">' + esc(prev) + '</small></div>' +
+            '<span onclick="YNAI.bagDel(\'' + x.id + '\')" style="color:#B23;padding:6px">' + ic('trash', 17) + '</span></div></div>';
+        }).join('');
+      });
+    }
+    APP.innerHTML = h; window.scrollTo(0, 0);
+  }
+  function preview(kind, d) {
+    if (!d) return '';
+    if (kind === 'summary') return String(d.title || '') + ' — ' + ((d.bullets || [])[0] || '');
+    if (kind === 'questions') { var q = (d.questions || d.items || [])[0]; return q ? (q.q || q.question || q.t || '') : 'أسئلة'; }
+    if (kind === 'mindmap') return String(d.title || 'خريطة ذهنية');
+    if (kind === 'flashcards') { var c = (d.cards || [])[0]; return c ? (c.front || c.q || '') : 'بطاقات مراجعة'; }
+    if (kind === 'slides') { var s2 = (d.slides || [])[0]; return s2 ? (s2.title || '') : 'شرائح'; }
+    return '';
+  }
+  function bagOpen(id) {
+    var it = (items()['__bag'] || []).filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    ST.lesson = '__bag'; ST.res = {}; ST.res[it.kind] = it.data; ST.tab = it.kind; result();
+  }
+  function bagDel(id) { dropItem('__bag', id); toast('اتشال من شنطتي'); bag(); }
 
   function settings() {
     var h = '<div class="hero"><span class="back" onclick="YN.go(YNAI.hub)">' + ic('back', 14) + ' رجوع</span><h1>إعدادات الاتصال</h1></div>' +
@@ -213,15 +256,15 @@
   }
   function save() {
     if (!ST.res) return toast('مفيش نتيجة');
-    if (!ST.lesson) return toast('اختار الدرس الأول');
+    if (!ST.lesson) return toast('اختار الدرس أو شنطتي الأول');
     saveItem(ST.lesson, ST.tab, ST.res[ST.tab], ST.file ? ST.file.name : 'نص');
-    toast('اتحفظ في الدرس ✓'); hub();
+    toast(ST.lesson === '__bag' ? 'اتحفظ في شنطتي ✓' : 'اتحفظ في الدرس ✓'); hub();
   }
   function saveAll() {
     if (!ST.res) return;
-    if (!ST.lesson) return toast('اختار الدرس الأول');
+    if (!ST.lesson) return toast('اختار الدرس أو شنطتي الأول');
     Object.keys(ST.res).forEach(function (k) { if (ST.res[k]) saveItem(ST.lesson, k, ST.res[k], ST.file ? ST.file.name : 'نص'); });
-    toast('اتحفظ كله ✓'); hub();
+    toast(ST.lesson === '__bag' ? 'اتحفظ كله في شنطتي ✓' : 'اتحفظ كله ✓'); hub();
   }
   function open(id) {
     var arr = items()[ST.lesson] || [];
@@ -261,7 +304,7 @@
     hub();
   }
 
-  window.YNAI = { maxMb2: function () { return CFG.maxMB; }, hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
+  window.YNAI = { maxMb2: function () { return CFG.maxMB; }, hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, bag: bag, bagOpen: bagOpen, bagDel: bagDel, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
 
   /* ربط الشاشات القديمة بالجديدة */
   YN.assistant = function () { hub(); };
