@@ -9,6 +9,7 @@
   function toast(m) { var t = $('toast'); if (!t) return; t.textContent = m; t.className = 'on'; clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, 1900); }
   function soon() { toast('قريبًا — بنشتغل عليها'); }
   function S() { return window.S || []; }
+  function clean(h) { return String(h == null ? '' : h).replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').replace(/^\s+/, ''); }
   function sum(i, j, k) { try { return (window.BSUM || {})[i + '-' + j + '-' + k] || ''; } catch (e) { return ''; } }
   function book(i, j, k) { try { return (window.E || {})[i + '-' + j + '-' + k] || ''; } catch (e) { return ''; } }
 
@@ -185,9 +186,9 @@
     var key = i + '-' + j + '-' + k, sm = sum(i, j, k), bk = book(i, j, k);
     APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(function(){YN.subject(' + i + ')})">' + ic('back', 14) + ' ' + esc(s.ar || s.n) + '</span>' +
       '<h1>' + esc(l[0]) + '</h1></div>' +
-      '<div class="body">' + (l[1] || '') + '</div>' +
-      (sm ? '<div class="sum">' + sm + '</div>' : '') +
-      (bk ? '<div class="body" style="margin-top:10px">' + bk + '</div>' : '') +
+      '<div class="body">' + clean(l[1]) + '</div>' +
+      (sm ? '<div class="sum">' + clean(sm) + '</div>' : '') +
+      (bk ? '<div class="body" style="margin-top:10px">' + clean(bk) + '</div>' : '') +
       '<button class="btn" onclick="YN.go(function(){YN.quiz(' + i + ',' + j + ',' + k + ')})">' + ic('exam', 18) + ' امتحن نفسك في الدرس</button>' +
       '<button class="btn gh" onclick="YN.go(function(){YN.cards(' + i + ',' + j + ',' + k + ')})">' + ic('card', 18) + ' كروت مراجعة</button>' +
       '<button class="btn gh" onclick="YN.go(YN.review)">' + ic('repeat', 18) + ' ضيفه للمراجعة</button>';
