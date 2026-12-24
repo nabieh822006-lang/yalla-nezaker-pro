@@ -82,7 +82,7 @@
       a.className = a.getAttribute('data-k') === k ? 'on' : '';
     });
   }
-  function go(fn) { try { fn(); } catch (e) { toast('حصلت مشكلة'); } }
+  function go(fn) { try { var ov = document.getElementById('waov'); if (ov) ov.remove(); } catch (e) { } try { fn(); } catch (e) { toast('حصلت مشكلة'); } }
 
   /* ===== الرئيسية ===== */
 
@@ -110,6 +110,7 @@
 
   function showWa() {
     var old = document.getElementById('waov'); if (old) old.remove();
+    try { LS('yn_wa_seen', '1'); } catch (e) { }
     var d = document.createElement('div');
     d.id = 'waov';
     d.setAttribute('style', 'position:fixed;inset:0;z-index:80;background:rgba(10,36,64,.55);display:flex;align-items:flex-end;justify-content:center;padding:14px');
