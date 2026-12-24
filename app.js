@@ -90,7 +90,7 @@
     var p = pct(), dl = daysLeft(), last = lastLesson();
     var open = tasks().filter(function (t) { return !t.d; }).length;
     APP.innerHTML = '<div class="top">' +
-      '<div class="hello"><span>مساء الخير</span><span class="chip gold">' + ic('star', 13) + ' هدف النهاردة ' + p + '%</span></div>' +
+      '<div class="hello"><span>مساء الخير</span><span class="chip gold">' + ic('star', 13) + ' هدف النهاردة <bdi dir="ltr">' + p + '%</bdi></span></div>' +
       '<h1>عايز تعمل إيه النهاردة يا ' + esc(name()) + '؟</h1>' +
       '<div class="chips"><span class="chip">' + ic('bulb', 13) + ' ' + doneCount() + ' من ' + totalLessons() + ' درس</span>' +
       '<span class="chip">' + ic('exam', 13) + ' ' + (dl === null ? 'ضيف ميعاد امتحانك' : (dl >= 0 ? 'باقي ' + dl + ' يوم' : 'الامتحان فات')) + '</span></div>' +
