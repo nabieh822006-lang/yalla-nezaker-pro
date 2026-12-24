@@ -11,7 +11,7 @@
   var FBCFG = { apiKey: 'AIzaSyBU-yVhdMtaXyos7CqLsp30CWb3JODPIZI', authDomain: 'yalla-nezaker.firebaseapp.com', projectId: 'yalla-nezaker', storageBucket: 'yalla-nezaker.firebasestorage.app', messagingSenderId: '649053921597', appId: '1:649053921597:web:df5810c8f3fc1252f5e554' };
   var API = { db: null };
   /* إيميلات الإدارة — ضيف إيميل البرنامج هنا لما يوصل */
-  var ADMIN_EMAILS = ['yousefsayed1422011@gmail.com'];
+  var ADMIN_EMAILS = ['yousefsayed1422011@gmail.com', 'yalla.nezaker.app@gmail.com'];
   function myEmail() { try { return ((firebase.auth().currentUser || {}).email || LS('yn_email') || '').toLowerCase(); } catch (e) { return (LS('yn_email') || '').toLowerCase(); } }
   function isAdminEmail() { var e = myEmail(); return !!e && ADMIN_EMAILS.indexOf(e) >= 0; }
   function db() {
