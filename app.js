@@ -488,7 +488,6 @@
     return '<div class="nav">' +
       '<a data-k="home" onclick="YN.go(YN.home)"><i>' + ic('home', 20) + '</i>الرئيسية</a>' +
       '<a data-k="library" onclick="YN.go(YN.library)"><i>' + ic('book', 20) + '</i>مكتبتي</a>' +
-      '<a data-k="studio" onclick="YN.go(YN.videos)"><i>' + ic('studio', 20) + '</i>استوديو المنهج</a>' +
       '<a data-k="community" onclick="YN.go(YN.community)"><i>' + ic('people', 20) + '</i>المجتمع</a>' +
       '<a data-k="account" onclick="YN.go(YN.account)"><i>' + ic('user', 20) + '</i>حسابي</a>' +
       '</div>';
