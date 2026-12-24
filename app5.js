@@ -219,10 +219,10 @@
     }
     if (kind === 'flashcards') {
       var cs = d.cards || d;
-      return cs.map(function (c, i) {
+      return '<small style="display:block;color:var(--mut);font-size:11.5px;margin-bottom:8px">دوس على أي كارت يبان الجواب</small>' + cs.map(function (c, i) {
         return '<div class="card" style="margin-bottom:10px;background:#FBFCFE" onclick="this.querySelector(\'small\').style.display=\'block\'">' +
           '<b dir="auto" style="font-size:13.5px;display:block;text-align:start">' + esc(c.front || c.q || '') + '</b><small dir="auto" style="display:none;color:var(--mut);font-size:12.5px;margin-top:6px;text-align:start">' + esc(c.back || c.a || '') + '</small></div>';
-      }).join('') + '<small style="color:var(--mut);font-size:11.5px">دوس على الكارت يبان الجواب</small>';
+      }).join('');
     }
     if (kind === 'slides') {
       var ss = d.slides || d;
