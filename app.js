@@ -117,7 +117,7 @@
       '<h2 class="h">الأقسام</h2><div class="secs">' +
         sec('bulb', 'الشرح والفهم', 'اسأل عن درسك وافهمه', 'YN.assistant', 1) +
         sec('book', 'منهجي', 'كتب جاهزة للمذاكرة', 'YN.subjects') +
-        sec('list', 'مراجعة الامتحان', 'راجع درسك قبل الامتحان', 'YN.tools', 1) +
+        sec('list', 'مراجعة الامتحان', 'راجع درسك قبل الامتحان', 'YN.examReview') +
         sec('exam', 'الواجب والامتحانات', 'حل واختبر نفسك', 'YN.examPick') +
         sec('mic', 'الدروس والمحاضرات', 'اسمع درسك', 'YN.subjects') +
         sec('studio', 'استوديو المنهج', 'اتفرج واسمع درسك', 'YN.videos') +
@@ -373,6 +373,45 @@
       }).join('') : '<p style="color:var(--mut);text-align:center;font-size:13.5px;margin-top:24px">لسه مفيش دروس خلصتها — أول ما تخلص درس هيتضاف هنا.</p>');
   }
 
+
+  /* ===== مراجعة نص السنة ===== */
+  function examReview() {
+    setNav('home');
+    var SS = S(), n = 0, short = 0;
+    SS.forEach(function (s) { s.u.forEach(function (u) { u.l.forEach(function (l) { n++; if (String(l[1] || '').replace(/<[^>]+>/g, ' ').trim().length < 40) short++; }); }); });
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' الرئيسية</span><h1>مراجعة نص السنة</h1><p style="margin:6px 0 0;font-size:12.5px;opacity:.85">امتحان ٩ يناير · المنهج كله من أوله لآخره</p></div>';
+    h += '<div class="grid2">' + tile2('دروس للمراجعة', n + '') + tile2('مواد', SS.length + '') + '</div>';
+    if (short) h += '<div class="card" style="margin-top:12px;background:#FDF3DC;border-color:#F0DCA8"><b style="font-size:13px;color:#8A6414">' + short + ' درس ملخصه ناقص</b><small style="display:block;font-size:12px;color:#8A6414;margin-top:4px">هتلاقي عليهم علامة «ملخص ناقص» جوه المادة.</small></div>';
+    h += SS.map(function (s, i) {
+      var cnt = 0; s.u.forEach(function (u) { cnt += u.l.length; });
+      return '<div class="card" style="margin-bottom:10px" onclick="YN.go(function(){YN.examReviewSubject(' + i + ')})"><div style="display:flex;align-items:center;gap:12px">' +
+        '<span style="width:42px;height:42px;border-radius:14px;background:var(--soft);color:var(--nv);display:grid;place-items:center;flex:0 0 42px">' + ic('book', 18) + '</span>' +
+        '<div style="flex:1;min-width:0"><b style="font-size:14.5px" dir="auto">' + esc(s.ar || s.n) + '</b><small style="display:block;color:var(--mut);font-size:12px;margin-top:3px">' + cnt + ' درس · ' + s.u.length + ' وحدة</small></div>' +
+        '<span style="color:#B6C0CE;transform:scaleX(-1)">' + ic('chev', 16) + '</span></div></div>';
+    }).join('');
+    APP.innerHTML = h; window.scrollTo(0, 0);
+  }
+  function examReviewSubject(i) {
+    setNav('home');
+    var s = S()[i]; if (!s) return examReview();
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.examReview)">' + ic('back', 14) + ' كل المواد</span><h1 dir="auto">' + esc(s.ar || s.n) + '</h1><p style="margin:6px 0 0;font-size:12.5px;opacity:.85">مراجعة نص السنة · ' + s.u.length + ' وحدة</p></div>';
+    s.u.forEach(function (u) {
+      h += '<h2 class="h" dir="auto" style="font-size:14.5px;line-height:1.55;margin:18px 2px 8px">' + esc(u.n) + '</h2>';
+      u.l.forEach(function (l, k) {
+        var body = String(l[1] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        var isShort = body.length < 40;
+        var qs = l[2] || [];
+        var inner = (body ? '<div class="body" dir="auto" style="margin-top:10px;font-size:13px;line-height:1.75;text-align:start">' + esc(body) + '</div>' : '') +
+          (qs.length ? '<div style="margin-top:12px"><small style="font-size:11.5px;color:var(--mut);display:block;margin-bottom:6px">أسئلة سريعة</small>' + qs.map(function (q) {
+            return '<details style="margin-top:6px;background:var(--soft);border-radius:12px;padding:8px 10px"><summary style="font-size:12.5px;cursor:pointer" dir="auto">' + esc(q[0]) + '</summary><div style="font-size:12.5px;margin-top:6px;color:#1E6B3A" dir="auto">الإجابة: ' + esc(q[1]) + '</div></details>';
+          }).join('') + '</div>' : '');
+        h += '<details class="card" style="margin-bottom:8px;padding:12px 14px"><summary style="cursor:pointer" dir="auto"><b style="font-size:13.5px;line-height:1.5">' + esc(l[0]) + '</b>' +
+          (isShort ? ' <span style="font-size:10.5px;background:#FDF3DC;color:#8A6414;border-radius:8px;padding:2px 7px;white-space:nowrap">ملخص ناقص</span>' : '') + '</summary>' + inner + '</details>';
+      });
+    });
+    APP.innerHTML = h; window.scrollTo(0, 0);
+  }
+
   function stats() {
     setNav('home');
     var p = pct(), d = doneCount(), sc = scores(), keys = Object.keys(sc);
@@ -458,7 +497,7 @@
   window.YN = {
     home: home, subjects: subjects, subject: subject, lesson: lesson, quiz: quiz, exam: exam, examPick: examPick,
     pick: pick, cardsPick: cardsPick, cards: cards, cardsFromSubject: cardsFromSubject, flip: flip, nextCard: nextCard,
-    tools: tools, focus: focus, timerToggle: timerToggle, timerReset: timerReset,
+    tools: tools, examReview: examReview, examReviewSubject: examReviewSubject, focus: focus, timerToggle: timerToggle, timerReset: timerReset,
     examDate: examDatePage, saveExamDate: saveExamDate, tasksPage: tasksPage, addTask: addTask, toggleTask: toggleTask,
     notes: notes, saveNotes: saveNotes, review: review, stats: stats, search: search, doSearch: doSearch,
     pay: pay, rank: rank, games: games, lab: lab, assistant: assistant, videos: videos,
