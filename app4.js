@@ -7,7 +7,7 @@
   function setNav(k) { Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) { a.className = a.getAttribute('data-k') === k ? 'on' : ''; }); }
 
   var VIDS = [
-    { id: 'bricks-p1', t: 'أنواع الحوائط وربط الطوب — الجزء الأول', s: 'الجصّاص · الدرس السادس', src: 'video/lesson-bricks-p1.mp4', len: '3:04', s_i: 2, u: 2, l: 8 }
+    { id: 'bricks-en-p1', t: 'Types of Walls and Brick Bonds — Part 1', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p1.mp4', len: '3:24', s_i: 2, u: 2, l: 8 }
   ];
 
   function studio() {
@@ -32,7 +32,7 @@
     APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(YNS.studio)">' + ic('back', 14) + ' الاستوديو</span><h1 style="font-size:17px">' + esc(v.t) + '</h1></div>' +
       '<div class="card" style="padding:0;overflow:hidden;background:#000"><video id="vplayer" controls playsinline preload="metadata" style="width:100%;display:block" src="' + v.src + '"></video></div>' +
       '<div class="card" style="margin-top:10px"><b style="font-size:14px">' + esc(v.s) + '</b>' +
-      '<p style="font-size:13px;color:var(--mut);line-height:1.8;margin:8px 0 0">الجزء الأول: تعريف الحيطة، الحيطة الحاملة والقسمة، مكونات الحيطة، مقاسات الطوب، ومعنى الربط.</p>' +
+      '<p style="font-size:13px;color:var(--mut);line-height:1.8;margin:8px 0 0">Part 1: what a wall is, load-bearing and partition walls, the parts of a wall, Egyptian brick size, and what bonding means. Arabic subtitles burned in.</p>' +
       '<button class="btn" onclick="YN.go(function(){YN.lesson(' + v.s_i + ',' + v.u + ',' + v.l + ')})">افتح الدرس المكتوب</button></div>';
     window.scrollTo(0, 0);
   }
