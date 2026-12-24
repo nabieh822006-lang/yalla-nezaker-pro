@@ -297,22 +297,6 @@
   YN.parent = parent; YN.teacher = teacher; YN.admin = admin;
   window.YN = YN;
 
-  /* صفوف في شاشة حسابي */
-  var oldAcc = YN.account;
-  if (typeof oldAcc === 'function') {
-    YN.account = function () {
-      oldAcc();
-      try {
-        var box = document.createElement('div');
-        box.innerHTML = '<h2 class="h">لوحات المتابعة</h2>' +
-          '<div class="row" onclick="YN.go(YNP.parent)"><i>' + ic('people', 17) + '</i><div><b>لوحة ولي الأمر</b><small>كود الابن + التقرير الأسبوعي</small></div></div>' +
-          '<div class="row" onclick="YN.go(YNP.teacher)"><i>' + ic('check', 17) + '</i><div><b>لوحة المدرس</b><small>مادتك وطلبتك</small></div></div>' +
-          '<div class="row" onclick="YN.go(YNP.admin)"><i>' + ic('gear', 17) + '</i><div><b>لوحة الإدارة</b><small>الطلبة والحظر والأونلاين</small></div></div>' +
-          '<div class="row" onclick="YN.go(YNP.codeLogin)"><i>' + ic('lock', 17) + '</i><div><b>دخول بكود</b><small>مدرس أو إدارة أو ولي أمر</small></div></div>';
-        APP.appendChild(box);
-      } catch (e) { }
-    };
-  }
   startSync();
   setInterval(function () { try { routeByRole(); } catch (e) { } }, 3000);
 })();
