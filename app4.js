@@ -11,10 +11,13 @@
     { id: 'bricks-en-p2', t: 'English and Flemish Bonds — Part 2', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p2.mp4', len: '3:01', s_i: 2, u: 2, l: 12 },
     { id: 'bricks-en-p3', t: 'The Stack and Stretcher Bonds — Part 3', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p3.mp4', len: '3:21', s_i: 2, u: 2, l: 10 },
     { id: 'bricks-en-p4', t: 'Mortar and Joints — Part 4', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p4.mp4', len: '2:48', s_i: 2, u: 2, l: 10 },
-    { id: 'bricks-en-p5', t: 'Wall Thickness and Exam Questions — Part 5', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p5.mp4', len: '2:47', s_i: 2, u: 2, l: 13 }
+    { id: 'bricks-en-p5', t: 'Wall Thickness and Exam Questions — Part 5', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p5.mp4', len: '2:47', s_i: 2, u: 2, l: 13 },
     { id: 'bricks-en-p6', t: 'Corners and Openings — Part 6', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p6.mp4', len: '3:22', s_i: 2, u: 2, l: 11 },
     { id: 'bricks-en-p7', t: 'Water and Insulation — Part 7', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p7.mp4', len: '3:15', s_i: 2, u: 2, l: 12 },
-    { id: 'bricks-en-p8', t: 'Counting Bricks for Openings — Part 8', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p8.mp4', len: '3:13', s_i: 2, u: 2, l: 12 }
+    { id: 'bricks-en-p8', t: 'Counting Bricks for Openings — Part 8', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p8.mp4', len: '3:13', s_i: 2, u: 2, l: 12 },
+    { id: 'l7-materials', t: 'Moisture and Water Insulation — Materials', s: 'Plasterer and Drywall Installer · Lesson 7', src: 'video/lesson-l7-p1.mp4', len: '2:50', s_i: 2, u: 2, l: 9 },
+    { id: 'l7-steps', t: 'Moisture and Water Insulation — Steps of the Work', s: 'Plasterer and Drywall Installer · Lesson 7', src: 'video/lesson-l7-p2.mp4', len: '2:22', s_i: 2, u: 2, l: 9 },
+    { id: 'l7-defects', t: 'Moisture and Water Insulation — Defects and Repair', s: 'Plasterer and Drywall Installer · Lesson 7', src: 'video/lesson-l7-p3.mp4', len: '2:21', s_i: 2, u: 2, l: 9 }
   ];
 
   function studio() {
