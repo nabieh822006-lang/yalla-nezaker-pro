@@ -2,7 +2,7 @@
    المفتاح يتخزن كـ Secret في Cloudflare:  wrangler secret put GEMINI_KEY
    الرد: { ok:true, data:{summary,questions,mindmap,flashcards,slides} } */
 const ALLOW = ['https://nabieh822006-lang.github.io', 'http://localhost:8080'];
-const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 const SCHEMA = {
