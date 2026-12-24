@@ -22,7 +22,7 @@
   function myRole() { return LS('yn_role') || ''; }
 
   /* ===== المزامنة ===== */
-  var lastSig = '';
+  var lastSig = '', parentCodeEnsured = false;
   function sig() { return [LS('yn_done') || '', LS('yn_xp') || '', LS('yn_scores') || ''].join('|'); }
   function code6(u) { var h = 0, s = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < u.length; i++) h = (h * 31 + u.charCodeAt(i)) % 99991; for (var k = 0; k < 6; k++) { h = (h * 7 + 13) % 99991; o += s[h % s.length]; } return o; }
   function syncNow(force) {
@@ -35,6 +35,7 @@
       if (isAdminEmail() && r !== 'admin') { LS('yn_role', 'admin'); return d.doc('users/' + u).set({ role: 'admin' }, { merge: true }); }
       return null;
     }).catch(function () { });
+    if (!parentCodeEnsured) { parentCodeEnsured = true; d.doc('parentCodes/' + code6(u)).set({ uid: u, at: Date.now() }, { merge: true }).catch(function () { }); }
     d.doc('progress/' + u).set({ done: JS('yn_done', {}), xp: +LS('yn_xp') || 0, updatedAt: Date.now() }, { merge: true }).catch(function () { });
     var sc = JS('yn_scores', {});
     Object.keys(sc).forEach(function (k) {
