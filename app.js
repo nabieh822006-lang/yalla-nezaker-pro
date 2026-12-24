@@ -176,7 +176,7 @@
         '<div class="games">' + game('castle', 'مملكة المذاكرة') + game('game', 'ألعاب من دروسك') + game('people', 'تحدى أصدقائك') + game('star', 'تحدى اليوم') + game('trophy', 'إنجازاتي') + '</div></div>' +
 
       '<div class="box"><div class="bh"><b>أدوات سريعة</b><span onclick="YN.go(YN.tools)">كل الأدوات ›</span></div>' +
-        '<div class="tools">' + tool('timer', 'مؤقت التركيز', 'YN.focus') + tool('card', 'كروت سؤال', 'YN.cardsPick') + tool('exam', 'امتحان تلعبه', 'YN.examPick') + tool('cal', 'عداد الامتحانات', 'YN.examDate') + tool('task', 'مهامي', 'YN.tasksPage') + tool('note', 'ملاحظاتي', 'YN.notes') + tool('map', 'خريطة ذهنية', 'YN.soon') + tool('wave', 'ملخص صوتي', 'YN.soon') + '</div></div>' +
+        '<div class="tools">' + tool('timer', 'مؤقت التركيز', 'YN.focus') + tool('card', 'كروت سؤال', 'YN.cardsPick') + tool('exam', 'امتحان تلعبه', 'YN.examPick') + tool('cal', 'عداد الامتحانات', 'YN.examDate') + tool('task', 'مهامي', 'YN.tasksPage') + tool('note', 'ملاحظاتي', 'YN.notes') + tool('map', 'خريطة ذهنية', 'YN.aiTool(\'mindmap\')') + tool('wave', 'ملخص صوتي', 'YN.aiTool(\'summary\')') + '</div></div>' +
 
       '<div class="box"><div class="bh"><b>خطتي</b><span>نظم يومك ووقتك</span></div>' +
         '<div class="tools">' + tool('cal', 'ورقة اليوم', 'YN.tasksPage') + tool('task', 'جدول مذاكرة', 'YN.tasksPage') + tool('repeat', 'خطة المراجعة', 'YN.review') + tool('star', 'إنجازاتي', 'YN.stats') + '</div></div>' +
@@ -456,6 +456,39 @@
     APP.innerHTML = h; window.scrollTo(0, 0);
   }
 
+
+  /* ===== إعدادات ===== */
+  function settings() {
+    setNav('account');
+    var mail = LS('yn_email') || '';
+    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.account)">' + ic('back', 14) + ' حسابي</span><h1>الإعدادات</h1></div>';
+    h += '<div class="card"><b style="font-size:14px">اسمك</b><div style="display:flex;gap:8px;margin-top:10px"><input id="stn" value="' + esc(name()) + '" style="flex:1;padding:11px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13.5px"><button class="btn" style="flex:0 0 auto" onclick="YN.saveName()">حفظ</button></div></div>';
+    h += '<div class="card"><b style="font-size:14px">قناة واتساب</b><p style="font-size:12.3px;color:var(--mut);line-height:1.7;margin:6px 0 10px">كل جديد في يلا نذاكر يوصلك على القناة.</p><button class="btn gh" onclick="YN.waOpen()">افتح القناة</button></div>';
+    h += '<div class="card"><b style="font-size:14px">الحساب</b><p style="font-size:12.3px;color:var(--mut);line-height:1.7;margin:6px 0 10px">' + (mail ? esc(mail) : 'حساب ضيف — مش مربوط بإيميل') + '</p>' +
+      '<button class="btn gh" onclick="YN.go(function(){ if (window.YNX && YNX.auth) YNX.auth(); })">' + (mail ? 'تغيير الحساب' : 'تسجيل الدخول') + '</button></div>';
+    h += '<div class="card"><b style="font-size:14px">البيانات</b><p style="font-size:12.3px;color:var(--mut);line-height:1.7;margin:6px 0 10px">تقدمك ونقطك محفوظين على جهازك وحسابك. مسحهم مش ممكن الرجوع فيه.</p>' +
+      '<button class="btn" style="background:#C0392B" onclick="YN.go(YN.delAsk)">' + ic('trash', 17) + ' حذف البيانات</button></div>';
+    APP.innerHTML = h; window.scrollTo(0, 0);
+  }
+  function saveName() {
+    var v = ($('stn') || {}).value || '';
+    if (v.trim()) { LS('yn_name', v.trim()); toast('اتحفظ ✓'); settings(); }
+  }
+  function logout() {
+    if (window.YNX && YNX.logout) { YNX.logout(); }
+    else { LS('yn_uid', ''); LS('yn_email', ''); toast('خرجت من الحساب'); home(); }
+  }
+  function aiTool(kind) {
+    try {
+      if (window.YNAI && YNAI._st) {
+        YNAI._st.kinds = {}; YNAI._st.kinds[kind] = 1;
+        YN.go(YNAI.hub);
+        return;
+      }
+    } catch (e) { }
+    toast('مش متاح دلوقتي');
+  }
+
   function stats() {
     setNav('home');
     var p = pct(), d = doneCount(), sc = scores(), keys = Object.keys(sc);
@@ -507,13 +540,13 @@
     var n = name(), L = (n || '?').trim().charAt(0).toUpperCase();
     APP.innerHTML = '<div class="acc-hero"><div class="av">' + esc(L) + '</div><b>' + esc(n) + '</b><br><span>' + ic('shield', 13) + ' حسابك في يلا نذاكر</span></div>' +
       '<div class="two"><div class="card mini" onclick="YN.go(YN.editName)"><i>' + ic('edit', 18) + '</i><b>تعديل البيانات</b><small>الاسم</small></div>' +
-      '<div class="card mini" onclick="YN.go(YN.soon)"><i>' + ic('shield', 18) + '</i><b>حساب جوجل</b><small>مش مربوط</small></div></div>' +
-      '<div class="card" onclick="YN.go(YN.soon)"><div style="display:flex;align-items:center;gap:10px"><i style="width:32px;height:32px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--nv)">' + ic('gear', 17) + '</i><div><b style="font-size:14px">الإعدادات</b><small style="color:var(--mut);font-size:11.5px">مذكراتك والشرح والشكل</small></div></div></div>' +
+      '<div class="card mini" onclick="YN.go(function(){ if (window.YNX && YNX.auth) YNX.auth(); else toast(\'مش متاح دلوقتي\'); })"><i>' + ic('shield', 18) + '</i><b>حساب جوجل</b><small>' + (LS('yn_email') ? esc(LS('yn_email')) : 'مش مربوط') + '</small></div></div>' +
+      '<div class="card" onclick="YN.go(YN.settings)"><div style="display:flex;align-items:center;gap:10px"><i style="width:32px;height:32px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--nv)">' + ic('gear', 17) + '</i><div><b style="font-size:14px">الإعدادات</b><small style="color:var(--mut);font-size:11.5px">اسمك والواتساب والبيانات</small></div></div></div>' +
       '<h2 class="h">عن التطبيق</h2>' +
       row('bag', 'الباقات والاشتراك', 'الترم والمسة — كل المميزات', 'YN.go(YN.soon)') +
       row('shield', 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك', 'YN.go(YN.privacy)') +
       row('info', 'عن التطبيق', 'يلا نذاكر — رفيقك في المذاكرة', 'YN.go(YN.about)') +
-      '<button class="btn gh" onclick="YN.go(YN.soon)">' + ic('out', 18) + ' تسجيل الخروج</button>' +
+      '<button class="btn gh" onclick="YN.go(YN.logout)">' + ic('out', 18) + ' تسجيل الخروج</button>' +
       '<div class="danger"><b>' + ic('warn', 14) + ' منطقة الخطر</b><p>حذف الحساب نهائي — حسابك وكل بياناتك بتتمسحوا ومافيش رجوع.</p>' +
       '<button class="btn" style="background:#C0392B" onclick="YN.go(YN.delAsk)">' + ic('trash', 17) + ' حذف الحساب</button></div>';
     window.scrollTo(0, 0);
@@ -545,7 +578,7 @@
     notes: notes, saveNotes: saveNotes, review: review, stats: stats, search: search, doSearch: doSearch,
     pay: pay, rank: rank, games: games, lab: lab, assistant: assistant, videos: videos,
     library: library, community: community, account: account, editName: editName, privacy: privacy, about: about, delAsk: delAsk,
-    soon: soon, go: go, renderQ: renderQ, waGo: waGo, waLater: waLater, waSet: waSet, waLink: waLink, waOpen: function () { var l = waLink(); try { window.open(l, '_blank'); } catch (e) { location.href = l; } }, waBarOff: waBarOff
+    soon: soon, go: go, renderQ: renderQ, settings: settings, saveName: saveName, logout: logout, aiTool: aiTool, waGo: waGo, waLater: waLater, waSet: waSet, waLink: waLink, waOpen: function () { var l = waLink(); try { window.open(l, '_blank'); } catch (e) { location.href = l; } }, waBarOff: waBarOff
   };
 
   function boot() {
