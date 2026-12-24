@@ -2,85 +2,379 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() { return request.auth != null; }
-    function me() { return request.auth.uid; }
-    function docData(p) { return get(/databases/$(database)/documents/$(p)).data; }
-    function docExists(p) { return exists(/databases/$(database)/documents/$(p)); }
-    function role() { return signedIn() && docExists('users/' + me()) ? docData('users/' + me()).role : ''; }
-    function codeActive(c) { return c is string && docExists('accessCodes/' + c) && docData('accessCodes/' + c).active == true; }
-    // مدرس داخل بكود ساري
-    function isTeacher() { return signedIn() && docExists('teachers/' + me()) && codeActive(docData('teachers/' + me()).code); }
-    function isAdminEmail() { return signedIn() && request.auth.token.email in ['yousefsayed1422011@gmail.com']; }
-    function isAdmin() { return signedIn() && (role() == 'admin' || isAdminEmail() || (docExists('admins/' + me()) && codeActive(docData('admins/' + me()).code))); }
-    function isParentOf(uid) { return signedIn() && docExists('parentLinks/' + me() + '_' + uid); }
-    function notBanned() { return !(docExists('users/' + me()) && docData('users/' + me()).banned == true); }
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    /* ---------- الإيميل والدور والحظر ----------
+       الدور بيتقري من الداتا نفسها: users/{uid}.role، أو teachers/{uid}، أو admins/{uid}.
+       مش من أي فلاج في الطلب. غياب role = طالب. */
+    function myEmail() {
+      return request.auth.token.get('email', '');
+    }
+    function emailOk() {
+      return request.auth.token.get('email_verified', false) == true;
+    }
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+    function hasUser(uid) {
+      return exists(userPath(uid));
+    }
+    function myRole() {
+      return signedIn() && hasUser(request.auth.uid) ? get(userPath(request.auth.uid)).data.get('role', 'student') : '';
+    }
+    function isTeacherDoc() {
+      return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+    function isAdminDoc() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function roleTeacher() {
+      return myRole() == 'teacher' || isTeacherDoc();
+    }
+    function roleParent() {
+      return myRole() == 'parent';
+    }
+    function amBanned() {
+      return signedIn() && hasUser(request.auth.uid) && get(userPath(request.auth.uid)).data.get('banned', false) == true;
+    }
+    /* أي كتابة عادية: مسجّل ومش محظور */
+    function canWrite() {
+      return signedIn() && !amBanned();
+    }
+    /* المدرس بيقرا الطالب لو فيه enrollment بالمعرّف <uid الطالب>_<uid المدرس> */
+    function teaches(uid) {
+      return roleTeacher()
+        && exists(/databases/$(database)/documents/enrollments/$(uid + '_' + request.auth.uid));
+    }
+    /* ولي الأمر بيقرا ابنه لو فيه parentLinks بالمعرّف <uid ولي الأمر>_<uid الطالب> */
+    function childOf(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/parentLinks/$(request.auth.uid + '_' + uid));
+    }
+    function isAdmin() {
+      return signedIn() && (
+        (emailOk() && myEmail() in ['yalla.nezaker.app@gmail.com', 'yousefsayed1422011@gmail.com', 'nabieh822006@gmail.com'])
+        || myRole() == 'admin'
+        || isAdminDoc()
+      );
+    }
+    function isSupervisor() {
+      return signedIn()
+        && emailOk()
+        && exists(/databases/$(database)/documents/supervisors/$(myEmail()));
+    }
+    function isTeacher() {
+      return signedIn()
+        && emailOk()
+        && exists(/databases/$(database)/documents/supervisors/$(myEmail()));
+    }
+    function teacherSubject() {
+      return get(/databases/$(database)/documents/supervisors/$(myEmail())).data.get('subject', '');
+    }
+    /* إيميلات مسموح لها بالدخول فورًا */
+    function preApproved() {
+      return signedIn()
+        && emailOk()
+        && myEmail() in ['minaromanylotfycy@gmail.com'];
+    }
+    function validBadge(b) {
+      return b == '' || b in [
+        'star_blue','star_gold','star_purple','star_black','star_silver','star_green','star_red','star_pink',
+        'bolt_yellow','moon_blue','diamond_cyan','heart_red','heart_black','skull','flame','crown_gold',
+        'eye_cyan','spider','devil','mask_black','mask_white','vip_gold','medal_gold','rose','toxic_green',
+        'ghost','oni','bolt_blue','moon_purple','diamond_purple',
+        'vip_gold','vip_diamond','vip_black'
+      ];
+    }
+    function vipRank(b) {
+      return b == 'vip_gold' ? 1 : (b == 'vip_diamond' ? 2 : (b == 'vip_black' ? 3 : 0));
+    }
+    function vipLevel(v) {
+      return v == 'gold' ? 1 : (v == 'diamond' ? 2 : (v == 'black' ? 3 : (v == true ? 3 : 0)));
+    }
+    function vipBadge(b) {
+      return vipRank(b) > 0;
+    }
+    function studentFields() {
+      return [
+        'v','name','photo','provider','email','done','doneCount','scores','plan','rem','today','timer',
+        'last','lang','theme','lastSeen','createdAt','updatedAt','_srv','badge','badgeAt',
+        'banned','vip','vipSince','status','lastApply','classCode','lscores','asstName','parentCode'
+      ];
+    }
+    /* الحسابات القديمة اللي اتسجلت قبل نظام الموافقة مالهاش status — بتتحسب مقبولة */
+    function statusOf(d) {
+      return d.get('status', 'approved');
+    }
+    /* الطالب يكتب في مستنده وهو مقبول، أو يقدّم تاني بعد رفض (مرة كل 24 ساعة) */
+    function reapplyOk(old, neu) {
+      return statusOf(old) == 'rejected'
+        && statusOf(neu) == 'pending'
+        && neu.diff(old).affectedKeys().hasOnly(['status', 'lastApply'])
+        && neu.lastApply is number
+        && neu.lastApply >= old.get('lastApply', 0) + 86400000;
+    }
 
     match /users/{uid} {
-      allow read: if signedIn() && (me() == uid || isAdmin() || (isTeacher() && resource.data.role == 'student') || isParentOf(uid));
-      allow create: if signedIn() && me() == uid
-                    && (request.resource.data.role in ['student', 'teacher', 'parent'] || (request.resource.data.role == 'admin' && isAdminEmail()))
-                    && request.resource.data.banned != true;
-      allow update: if (signedIn() && me() == uid
-                        && (request.resource.data.role == resource.data.role || (request.resource.data.role == 'admin' && isAdminEmail()))
-                        && request.resource.data.banned == resource.data.banned)
-                    || isAdmin();
+      allow read: if isOwner(uid) || isAdmin() || isSupervisor() || teaches(uid) || childOf(uid);
+
+      /* أي حساب جديد بيدخل على طول — مفيش انتظار موافقة */
+      allow create: if isAdmin()
+        || (
+        isOwner(uid)
+        && statusOf(request.resource.data) == 'approved'
+        && request.resource.data.get('banned', false) == false
+        && request.resource.data.get('vip', '') == ''
+        && validBadge(request.resource.data.get('badge', ''))
+        && !vipBadge(request.resource.data.get('badge', ''))
+        /* ممنوع حد يعمل نفسه مدرس أو ولي أمر أو أدمن من نفسه */
+        && request.resource.data.get('role', 'student') == 'student'
+      );
+
+      allow update: if isAdmin()
+        /* إيميلات الإدارة بس تقدر تحط لنفسها role=admin من مستندها */
+        || (isOwner(uid)
+            && emailOk()
+            && myEmail() in ['yalla.nezaker.app@gmail.com', 'yousefsayed1422011@gmail.com', 'nabieh822006@gmail.com']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+            && request.resource.data.get('role', '') == 'admin')
+        || (isOwner(uid) && preApproved()
+            && statusOf(resource.data) == 'pending'
+            && statusOf(request.resource.data) == 'approved'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        || reapplyOk(resource.data, request.resource.data) || (
+        isOwner(uid)
+        && statusOf(resource.data) == 'approved'
+        && statusOf(request.resource.data) == statusOf(resource.data)
+        && request.resource.data.get('banned', false) == false
+        && request.resource.data.get('banned', false) == resource.data.get('banned', false)
+        && request.resource.data.get('vip', '') == resource.data.get('vip', '')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(studentFields())
+        && validBadge(request.resource.data.get('badge', ''))
+        && vipRank(request.resource.data.get('badge', '')) <= vipLevel(resource.data.get('vip', ''))
+      );
+
       allow delete: if isAdmin();
     }
 
-    match /progress/{uid} {
-      allow read: if signedIn() && (me() == uid || isAdmin() || isTeacher() || isParentOf(uid));
-      allow write: if signedIn() && me() == uid && notBanned();
+
+    /* ---------- ترتيب الطلبة الأسبوعي (v31) ----------
+       كل طالب بيكتب مستنده هو بس، وفيه اسمه وعدد دروس الأسبوع.
+       أي طالب مسجّل يقدر يقرا القايمة عشان يشوف ترتيبه. مفيش إيميلات ولا بيانات تانية. */
+    match /stats/{doc} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['n', 'w', 't', 'updatedAt'])
+        && request.resource.data.get('t', '') is string
+        && request.resource.data.get('t', '').size() <= 160
+        && request.resource.data.n == 1
+        && request.resource.data.get('w', 0) is int
+        && request.resource.data.get('w', 0) >= 0 && request.resource.data.get('w', 0) <= 1;
+      allow update: if signedIn()
+        && request.resource.data.keys().hasOnly(['n', 'w', 't', 'updatedAt'])
+        && request.resource.data.get('t', resource.data.get('t', '')) is string
+        && request.resource.data.get('t', resource.data.get('t', '')).size() <= 160
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.get('w', 0) is int
+        && request.resource.data.get('w', 0) >= resource.data.get('w', 0)
+        && request.resource.data.get('w', 0) <= resource.data.get('w', 0) + 1;
     }
 
-    match /results/{uid}/{doc} {
-      allow read: if signedIn() && (me() == uid || isAdmin() || isTeacher() || isParentOf(uid));
-      allow create: if signedIn() && me() == uid && notBanned();
-      allow update, delete: if isAdmin();
+    /* ---------- لوحة المتصدرين ----------
+       البرنامج القديم بيكتب n (عدد دروس الأسبوع)، والبرنامج الجديد بيكتب xp (النقط).
+       كل طالب بيكتب مستنده هو بس، وكل الحقول محدودة. */
+    match /board/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid) && canWrite()
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'n', 'weekKey', 'updatedAt', 'xp', 'at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60
+        && (!request.resource.data.keys().hasAny(['photo'])
+            || (request.resource.data.photo is string && request.resource.data.photo.size() <= 400))
+        && (!request.resource.data.keys().hasAny(['weekKey'])
+            || (request.resource.data.weekKey is string && request.resource.data.weekKey.size() <= 12))
+        && (!request.resource.data.keys().hasAny(['n'])
+            || (request.resource.data.n is number && request.resource.data.n >= 0 && request.resource.data.n <= 3000))
+        && (!request.resource.data.keys().hasAny(['xp'])
+            || (request.resource.data.xp is number && request.resource.data.xp >= 0 && request.resource.data.xp <= 1000000))
+        && (!request.resource.data.keys().hasAny(['at'])
+            || request.resource.data.at is number);
+      allow delete: if isAdmin();
+    }
+
+    match /supervisors/{email} {
+      allow read: if isAdmin() || (signedIn() && request.auth.token.email == email);
+      allow write: if isAdmin();
+    }
+
+
+    /* ---------- فصول المدرس (v52) ----------
+       المدرس بيعمل كود فصل من لوحة الإدارة، والطالب بيدخله مرة من الإعدادات.
+       الطالب بيقدر يتأكد إن الكود موجود وبس — مش بيقرا أي حاجة تانية عن الفصل. */
+    match /classes/{code} {
+      allow read: if signedIn();
+      allow create, update: if (isAdmin() || isSupervisor())
+        && request.resource.data.keys().hasOnly(['name', 'subject', 'createdAt', 'by', 'note'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60;
+      allow delete: if isAdmin();
+    }
+
+
+    /* ---------- طلبات الشرح والفيديوهات (بدون رفع ملفات) ---------- */
+    match /requests/{id} {
+      allow read: if isAdmin() || isSupervisor();
+      allow create: if (isAdmin() || isSupervisor())
+        && request.resource.data.keys().hasOnly(['subject','subjectName','unit','lesson','lessonTitle','note','status','at','by'])
+        && request.resource.data.status == 'requested';
+      allow update: if isAdmin() || isSupervisor();
+      allow delete: if isAdmin();
+    }
+
+
+    /* ---------- أكواد الاشتراك ----------
+       الأدمن بيولّد الكود. الطالب بيقرا كود معيّن (get) عشان يفعّله،
+       وبيقدر يعمل list على الأكواد اللي هو مستعملها بس — مش كل الأكواد. */
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.usedBy == request.auth.uid);
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['plan', 'days', 'state', 'createdAt', 'by'])
+        && request.resource.data.plan in ['month', 'year']
+        && request.resource.data.days is int
+        && request.resource.data.state == 'free';
+      allow update: if isAdmin()
+        || (signedIn()
+            && resource.data.get('state', 'free') == 'free'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'usedBy', 'usedAt', 'until', 'email'])
+            && request.resource.data.state == 'used'
+            && request.resource.data.usedBy == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- محتوى المدرسين ---------- */
+    match /content/{doc} {
+      allow read: if true;
+      allow create, update: if isAdmin() || (
+        isTeacher()
+        && teacherSubject() != ''
+        && teacherSubject() == request.resource.data.sid
+        && request.resource.data.keys().hasOnly(['sid','ui','li','title','sum','bsum','e','qs','by','byName','at'])
+      );
+      allow delete: if isAdmin() || (isTeacher() && teacherSubject() != '' && teacherSubject() == resource.data.sid);
+    }
+
+    match /config/{doc} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    /* ================= لوحات المتابعة =================
+       الشكل من كود الموقع (app6.js):
+       progress/{uid}                      = { done, xp, updatedAt }
+       results/{uid}/items/{autoId}        = { key, score, at, wrong[] }
+       presence/{uid}                      = { at, name? }
+       parentCodes/{CODE6}                 = { uid: <uid الطالب>, at } بيكتبه الطالب لنفسه
+       parentLinks/{parentUid_studentUid}  = { student, parent, code, at } بيكتبه ولي الأمر
+       accessCodes/{CODE}                  = { role: teacher|admin, name, subject, active, at } أدمن بس
+       teachers/{uid}                      = { code, subject, name } صاحبه بعد كود مدرس ساري
+       admins/{uid}                        = { code } صاحبه بعد كود إدارة ساري
+       enrollments/{studentUid_teacherUid} = { student, teacher, subject, at } أدمن بس
+    */
+
+    match /progress/{uid} {
+      allow read: if isOwner(uid) || isAdmin() || isSupervisor() || teaches(uid) || childOf(uid);
+      allow create, update: if isOwner(uid) && canWrite();
+      allow delete: if isAdmin();
+    }
+
+    match /results/{uid}/items/{itemId} {
+      allow read: if isOwner(uid) || isAdmin() || isSupervisor() || teaches(uid) || childOf(uid);
+      allow create, update: if isOwner(uid) && canWrite();
+      allow delete: if isAdmin();
     }
 
     match /presence/{uid} {
-      allow read: if signedIn();
-      allow write: if signedIn() && me() == uid;
-    }
-
-    // أكواد الدخول: أي حد مسجل يقدر يقرأ كود واحد بس بالمسار الكامل، والكتابة للإدارة
-    match /accessCodes/{code} {
-      allow get: if signedIn();
-      allow list: if isAdmin();
-      allow write: if isAdmin();
-    }
-
-    // جلسة المدرس/الإدارة المرتبطة بكود
-    match /teachers/{uid} {
-      allow read: if signedIn() && (me() == uid || isAdmin());
-      allow write: if signedIn() && me() == uid;
-    }
-    match /admins/{uid} {
-      allow read: if signedIn() && (me() == uid || isAdmin());
-      allow write: if signedIn() && me() == uid;
-    }
-
-    match /parentCodes/{code} {
-      allow get: if signedIn();
-      allow list: if isAdmin();
-      allow write: if isAdmin();
-    }
-    match /parentLinks/{id} {
-      allow read: if signedIn() && (id == me() + '_' + resource.data.student || isAdmin());
-      allow create: if signedIn() && id == me() + '_' + request.resource.data.student;
+      allow read: if isOwner(uid) || isAdmin() || isSupervisor() || teaches(uid);
+      allow create, update: if isOwner(uid) && canWrite();
       allow delete: if isAdmin();
     }
 
+    match /parentCodes/{code} {
+      /* الطالب بيكتب كود ابنه لنفسه بس. القراءة بمستند واحد لأي مسجّل، والقايمة للأدمن بس. */
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create, update: if canWrite()
+        && request.resource.data.get('uid', '') == request.auth.uid;
+      allow delete: if isAdmin() || (canWrite() && resource.data.get('uid', '') == request.auth.uid);
+    }
+
+    match /accessCodes/{code} {
+      /* أكواد المدرسين/الإدارة: الأدمن بيكتبها، وأي مسجّل بيقرا كود واحد عشان يفكه. */
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /teachers/{uid} {
+      /* صاحب الحساب بيكتب مستنده بعد ما يفك كود مدرس ساري */
+      function validTeacherCode() {
+        return request.resource.data.get('code', '') != ''
+          && exists(/databases/$(database)/documents/accessCodes/$(request.resource.data.code))
+          && get(/databases/$(database)/documents/accessCodes/$(request.resource.data.code)).data.get('role', '') == 'teacher'
+          && get(/databases/$(database)/documents/accessCodes/$(request.resource.data.code)).data.get('active', false) == true;
+      }
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid) && canWrite() && validTeacherCode();
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      function validAdminCode() {
+        return request.resource.data.get('code', '') != ''
+          && exists(/databases/$(database)/documents/accessCodes/$(request.resource.data.code))
+          && get(/databases/$(database)/documents/accessCodes/$(request.resource.data.code)).data.get('role', '') == 'admin'
+          && get(/databases/$(database)/documents/accessCodes/$(request.resource.data.code)).data.get('active', false) == true;
+      }
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid) && canWrite() && validAdminCode();
+      allow delete: if isAdmin();
+    }
+
+    match /parentLinks/{id} {
+      /* المعرّف لازم يكون <uid ولي الأمر>_<uid الطالب>، والربط بكود صح للطالب ده */
+      function isMyLink() {
+        return signedIn() && (id.split('_')[0] == request.auth.uid || id.split('_')[1] == request.auth.uid);
+      }
+      allow read: if isAdmin() || isMyLink();
+      /* الربط بيتعمل بكود الطالب بس — مفيش دور ولي أمر لازم */
+      allow create, update: if canWrite()
+        && id == request.auth.uid + '_' + request.resource.data.get('student', '')
+        && request.resource.data.get('parent', '') == request.auth.uid
+        && request.resource.data.get('code', '') != ''
+        && exists(/databases/$(database)/documents/parentCodes/$(request.resource.data.code))
+        && get(/databases/$(database)/documents/parentCodes/$(request.resource.data.code)).data.get('uid', '') == request.resource.data.get('student', '');
+      allow delete: if isAdmin() || (isMyLink() && id.split('_')[0] == request.auth.uid);
+    }
+
     match /enrollments/{id} {
-      allow read: if signedIn() && (resource.data.student == me() || resource.data.teacher == me() || isAdmin());
+      function isMyEnrollment() {
+        return signedIn() && (id.split('_')[0] == request.auth.uid || id.split('_')[1] == request.auth.uid);
+      }
+      allow read: if isAdmin() || isSupervisor() || isMyEnrollment()
+        || (signedIn() && (resource.data.get('teacher', '') == request.auth.uid || resource.data.get('student', '') == request.auth.uid));
+      /* التسجيل بيتعمل من الأدمن بس — المدرس مايضمش طالب لنفسه */
       allow write: if isAdmin();
     }
 
-    match /board/{uid} {
-      allow read: if signedIn();
-      allow write: if signedIn() && me() == uid && notBanned();
+    /* أي حاجة تانية مقفولة */
+    match /{document=**} {
+      allow read, write: if false;
     }
-
-    match /{document=**} { allow read, write: if false; }
   }
 }
