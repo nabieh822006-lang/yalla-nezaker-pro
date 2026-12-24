@@ -24,7 +24,7 @@
     { k: 'flashcards', t: 'بطاقات مراجعة', ic: 'card' },
     { k: 'slides', t: 'شرائح', ic: 'slide' }
   ];
-  var ST = { file: null, text: '', kinds: { summary: 1, questions: 1 }, busy: false, res: null, lesson: null, tab: 'summary', picked: {} };
+  var ST = { file: null, text: '', kinds: { summary: 1, questions: 1 }, busy: false, res: null, lesson: null, tab: 'summary', picked: {}, scope: 'lesson' };
 
   function lessonOptions(sel) {
     var out = '<option value="__bag"' + (sel === '__bag' ? ' selected' : '') + '>شنطتي — من غير درس</option>';
@@ -69,6 +69,14 @@
       '<label style="display:block;font-size:12px;color:var(--mut);margin-top:14px">أو الصق نص الدرس</label>' +
       '<textarea id="txt" oninput="YNAI.txt(this.value)" style="width:100%;min-height:84px;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13.5px" placeholder="الصق هنا…">' + esc(ST.text) + '</textarea>' +
       '</div>';
+    h += '<div class="card"><b style="font-size:14px">المحتوى ده إيه؟</b>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+      ['lesson', 'book'].map(function (k) {
+        var on = ST.scope === k;
+        var lab = k === 'lesson' ? 'ملخص درس' : 'ملخص كتاب';
+        return '<button onclick="YNAI.scope(\'' + k + '\')" style="flex:1;border:1px solid ' + (on ? 'var(--nv)' : 'var(--bd)') + ';background:' + (on ? 'var(--nv)' : '#fff') + ';color:' + (on ? '#fff' : 'var(--nv)') + ';border-radius:12px;padding:10px;font-family:inherit;font-size:12.5px;font-weight:700">' + lab + '</button>';
+      }).join('') + '</div>' +
+      '<small style="display:block;color:var(--mut);font-size:11.5px;margin-top:8px;line-height:1.6">' + (ST.scope === 'book' ? 'الكتاب بيتلخص فصل فصل، وبيتحفظ في شنطتي لأن مش تابع لدرس.' : 'الدرس بيتلخص كنقط مركزة، وتقدر تحفظه في درس أو في شنطتي.') + '</small></div>';
     h += '<div class="card"><b style="font-size:14px">٢) اختار اللي عايزه</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' +
       KINDS.map(function (x) {
         var on = ST.kinds[x.k];
@@ -159,7 +167,7 @@
     if (!ST.file && !ST.text.trim()) return toast('ارفع ملف أو الصق نص الأول');
     if (ST.file && ST.file.size > CFG.maxMB * 1048576) return toast('الملف أكبر من ' + CFG.maxMB + ' ميجا — قسّمه');
     ST.busy = true; out('<div style="color:var(--mut);font-size:12.5px">بنقرا الملف وبنجهّز…</div>');
-    var body = { model: CFG.model, kinds: kinds, lesson: ST.lesson || '', text: ST.text || '' };
+    var body = { model: CFG.model, kinds: kinds, scope: ST.scope, lesson: ST.lesson || '', text: ST.text || '' };
     (ST.file ? readFile(ST.file).then(function (b64) { body.file = { name: ST.file.name, mime: ST.file.type || 'application/octet-stream', data: b64 }; }) : Promise.resolve())
       .then(function () {
         return fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -249,6 +257,7 @@
   function txt(v) { ST.text = v; }
   function kind(k) { ST.kinds[k] = ST.kinds[k] ? 0 : 1; hub(); }
   function lessonPick(v) { ST.lesson = v; hub(); }
+  function scope(k) { ST.scope = k; if (k === 'book') ST.lesson = '__bag'; hub(); }
   function tab(k) { ST.tab = k; result(); }
   function ans(el, oi, right) {
     el.style.background = oi === right ? '#E8F6EE' : '#FDECEC';
@@ -257,7 +266,7 @@
   function save() {
     if (!ST.res) return toast('مفيش نتيجة');
     if (!ST.lesson) return toast('اختار الدرس أو شنطتي الأول');
-    saveItem(ST.lesson, ST.tab, ST.res[ST.tab], ST.file ? ST.file.name : 'نص');
+    saveItem(ST.lesson, ST.tab, ST.res[ST.tab], (ST.scope === 'book' ? 'كتاب · ' : '') + (ST.file ? ST.file.name : 'نص'));
     toast(ST.lesson === '__bag' ? 'اتحفظ في شنطتي ✓' : 'اتحفظ في الدرس ✓'); hub();
   }
   function saveAll() {
@@ -304,7 +313,7 @@
     hub();
   }
 
-  window.YNAI = { maxMb2: function () { return CFG.maxMB; }, hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, bag: bag, bagOpen: bagOpen, bagDel: bagDel, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
+  window.YNAI = { maxMb2: function () { return CFG.maxMB; }, hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, bag: bag, bagOpen: bagOpen, bagDel: bagDel, scope: scope, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
 
   /* ربط الشاشات القديمة بالجديدة */
   YN.assistant = function () { hub(); };
