@@ -21,6 +21,9 @@
     { id: 'ict11-p1', t: 'Information and Media — Part 1: Data, Information, Knowledge', s: 'ICT · Lesson 1.1', src: 'video/lesson-ict1-p1.mp4', len: '4:01', s_i: 7, u: 0, l: 0 },
     { id: 'ict11-p2', t: 'Information and Media — Part 2: Media', s: 'ICT · Lesson 1.1', src: 'video/lesson-ict1-p2.mp4', len: '2:56', s_i: 7, u: 0, l: 0 },
     { id: 'ict11-p3', t: 'Information and Media — Part 3: Properties of Information', s: 'ICT · Lesson 1.1', src: 'video/lesson-ict1-p3.mp4', len: '2:49', s_i: 7, u: 0, l: 0 },
+    { id: 'ict12-p1', t: 'Information Ethics — Part 1: Ethics and Principles', s: 'ICT · Lesson 1.2', src: 'video/lesson-ict1-2-p1.mp4', len: '2:25', s_i: 7, u: 0, l: 1 },
+    { id: 'ict12-p2', t: 'Information Ethics — Part 2: Academic Honesty and Citation', s: 'ICT · Lesson 1.2', src: 'video/lesson-ict1-2-p2.mp4', len: '2:36', s_i: 7, u: 0, l: 1 },
+    { id: 'ict12-p3', t: 'Information Ethics — Part 3: Digital Responsibility', s: 'ICT · Lesson 1.2', src: 'video/lesson-ict1-2-p3.mp4', len: '2:32', s_i: 7, u: 0, l: 1 },
   ];
 
   function studio() {
