@@ -59,13 +59,11 @@
     var h = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' الرئيسية</span>' +
       '<h1>مميزات ذاكرلي</h1><p style="margin:6px 0 0;font-size:12.5px;opacity:.85">ارفع PDF أو صورة أو تسجيل محاضرة — ونطلعلك ملخص وأسئلة وخريطة وبطاقات وشرائح</p></div>';
     h += '<div class="card"><b style="font-size:14px">١) ارفع الملف أو الصق النص</b>' +
-      '<div id="drop" style="margin-top:10px;border:1.5px dashed var(--bd);border-radius:14px;padding:18px;text-align:center;background:#FBFCFE">' +
-      '<div style="color:var(--nv)">' + ic('up', 22) + '</div>' +
-      '<b style="display:block;font-size:13.5px;margin-top:6px">اختار ملف</b>' +
-      '<small style="color:var(--mut);font-size:11.5px">PDF · صورة · تسجيل صوتي — لحد ' + CFG.maxMB + ' ميجا</small>' +
-      '<input id="f" type="file" accept=".pdf,application/pdf,image/*,audio/*" style="display:block;margin:10px auto 0;font-size:12px;max-width:100%" onchange="YNAI.pick(this)">' +
+      '<div id="drop" style="margin-top:10px;border:1.5px dashed var(--bd);border-radius:14px;padding:16px;text-align:center;background:#FBFCFE">' +
+      '<label for="f" style="display:inline-flex;align-items:center;gap:8px;background:var(--nv);color:#fff;border-radius:12px;padding:11px 16px;font-size:13px;font-weight:700;cursor:pointer">' + ic('up', 18) + ' اختار ملف من جهازك</label>' +
+      '<input id="f" type="file" accept=".pdf,application/pdf,image/*,audio/*" style="display:none" onchange="YNAI.pick(this)">' +
+      '<div id="fname" style="font-size:12px;color:var(--mut);margin-top:9px">' + (ST.file ? esc(ST.file.name) + ' · ' + (ST.file.size / 1048576).toFixed(1) + ' ميجا' : 'مفيش ملف مختار — PDF أو صورة أو تسجيل صوتي، لحد ' + CFG.maxMB + ' ميجا') + '</div>' +
       '</div>' +
-      '<div id="fname" style="font-size:12px;color:var(--mut);margin-top:8px">' + (ST.file ? esc(ST.file.name) + ' · ' + (ST.file.size / 1048576).toFixed(1) + ' ميجا' : 'مفيش ملف مختار') + '</div>' +
       '<label style="display:block;font-size:12px;color:var(--mut);margin-top:14px">أو الصق نص الدرس</label>' +
       '<textarea id="txt" oninput="YNAI.txt(this.value)" style="width:100%;min-height:84px;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:13.5px" placeholder="الصق هنا…">' + esc(ST.text) + '</textarea>' +
       '</div>';
@@ -153,17 +151,17 @@
     if (!d) return '';
     if (kind === 'summary') {
       var pts = d.points || d.summary || d;
-      if (typeof pts === 'string') return '<p style="font-size:13.5px;line-height:1.9">' + esc(pts) + '</p>';
-      return (d.title ? '<b style="font-size:15px">' + esc(d.title) + '</b>' : '') + '<ul style="margin:10px 0 0;padding-inline-start:18px;font-size:13.5px;line-height:1.9">' +
-        pts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
+      if (typeof pts === 'string') return '<p dir="auto" style="font-size:13.5px;line-height:1.9;text-align:start">' + esc(pts) + '</p>';
+      return (d.title ? '<b dir="auto" style="font-size:15px;display:block;text-align:start">' + esc(d.title) + '</b>' : '') + '<ul style="margin:10px 0 0;padding-inline-start:18px;font-size:13.5px;line-height:1.9">' +
+        pts.map(function (p) { return '<li dir="auto" style="text-align:start">' + esc(p) + '</li>'; }).join('') + '</ul>';
     }
     if (kind === 'questions') {
       var qs = d.questions || d;
       return qs.map(function (q, qi) {
         var opts = q.options || [];
-        return '<div style="margin-bottom:18px"><b style="font-size:13.5px">' + (qi + 1) + '. ' + esc(q.q || q.question || '') + '</b>' +
+        return '<div style="margin-bottom:18px"><b dir="auto" style="font-size:13.5px;display:block;text-align:start">' + (qi + 1) + '. ' + esc(q.q || q.question || '') + '</b>' +
           '<div style="margin-top:8px">' + opts.map(function (o, oi) {
-            return '<div onclick="YNAI.ans(this,' + oi + ',' + (q.answer | 0) + ')" style="border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:13px;cursor:pointer">' + esc(o) + '</div>';
+            return '<div dir="auto" onclick="YNAI.ans(this,' + oi + ',' + (q.answer | 0) + ')" style="border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:13px;cursor:pointer;text-align:start">' + esc(o) + '</div>';
           }).join('') + '</div>' +
           (q.why ? '<div style="font-size:12px;color:var(--mut);margin-top:4px">' + esc(q.why) + '</div>' : '') + '</div>';
       }).join('');
@@ -172,14 +170,14 @@
       var cs = d.cards || d;
       return cs.map(function (c, i) {
         return '<div class="card" style="margin-bottom:10px;background:#FBFCFE" onclick="this.querySelector(\'small\').style.display=\'block\'">' +
-          '<b style="font-size:13.5px">' + esc(c.front || c.q || '') + '</b><small style="display:none;color:var(--mut);font-size:12.5px;margin-top:6px">' + esc(c.back || c.a || '') + '</small></div>';
+          '<b dir="auto" style="font-size:13.5px;display:block;text-align:start">' + esc(c.front || c.q || '') + '</b><small dir="auto" style="display:none;color:var(--mut);font-size:12.5px;margin-top:6px;text-align:start">' + esc(c.back || c.a || '') + '</small></div>';
       }).join('') + '<small style="color:var(--mut);font-size:11.5px">دوس على الكارت يبان الجواب</small>';
     }
     if (kind === 'slides') {
       var ss = d.slides || d;
       return ss.map(function (s, i) {
-        return '<div class="card" style="margin-bottom:10px"><b style="font-size:13.5px">' + (i + 1) + '. ' + esc(s.title || '') + '</b>' +
-          '<ul style="margin:8px 0 0;padding-inline-start:18px;font-size:12.8px;line-height:1.8">' + (s.bullets || []).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>';
+        return '<div class="card" style="margin-bottom:10px"><b dir="auto" style="font-size:13.5px;display:block;text-align:start">' + (i + 1) + '. ' + esc(s.title || '') + '</b>' +
+          '<ul style="margin:8px 0 0;padding-inline-start:18px;font-size:12.8px;line-height:1.8">' + (s.bullets || []).map(function (b) { return '<li dir="auto" style="text-align:start">' + esc(b) + '</li>'; }).join('') + '</ul></div>';
       }).join('');
     }
     if (kind === 'mindmap') return mindmap(d);
@@ -204,7 +202,7 @@
   }
 
   /* ===== أفعال ===== */
-  function pick(inp) { var f = inp.files && inp.files[0]; ST.file = f || null; var el = $('fname'); if (el) el.textContent = f ? f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' ميجا' : 'مفيش ملف مختار'; }
+  function pick(inp) { var f = inp.files && inp.files[0]; ST.file = f || null; var el = $('fname'); if (el) el.textContent = f ? f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' ميجا' : 'مفيش ملف مختار — PDF أو صورة أو تسجيل صوتي، لحد ' + CFG.maxMB; }
   function txt(v) { ST.text = v; }
   function kind(k) { ST.kinds[k] = ST.kinds[k] ? 0 : 1; hub(); }
   function lessonPick(v) { ST.lesson = v; hub(); }
@@ -263,7 +261,7 @@
     hub();
   }
 
-  window.YNAI = { hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
+  window.YNAI = { maxMb2: function () { return CFG.maxMB; }, hub: hub, settings: settings, run: run, pick: pick, txt: txt, kind: kind, lessonPick: lessonPick, tab: tab, ans: ans, save: save, saveAll: saveAll, open: open, del: del, saveCfg: saveCfg, testCfg: testCfg, result: result, fromLesson: fromLesson, _st: ST, _cfg: CFG };
 
   /* ربط الشاشات القديمة بالجديدة */
   YN.assistant = function () { hub(); };
