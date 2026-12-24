@@ -85,11 +85,55 @@
   function go(fn) { try { fn(); } catch (e) { toast('حصلت مشكلة'); } }
 
   /* ===== الرئيسية ===== */
+
+  /* ===== بانر المتابعة على واتس (مرة واحدة) ===== */
+  var WA_DEFAULT = 'https://whatsapp.com/channel/0029VbA3JJc9hXExGYbEqH1X';
+  function waLink() { return LS('yn_wa') || WA_DEFAULT; }
+  function waBarOff() { LS('yn_wa_bar', '1'); var e = document.getElementById('wabar'); if (e) e.remove(); }
+  function waSet(u) { LS('yn_wa', String(u || '').trim()); toast(u ? 'لينك واتس اتظبط ✓' : 'لينك واتس اتشال'); }
+  function maybeWa() {
+    try {
+      if (!waLink()) return;
+      if (LS('yn_wa_seen') === '1') return;
+      showWa();
+    } catch (e) { }
+  }
+
+  function waBar() {
+    try { if (LS('yn_wa_bar') === '1') return ''; } catch (e) { }
+    return '<div id="wabar" style="display:flex;align-items:center;gap:10px;background:#E7F6EE;border:1px solid #C8E9D6;border-radius:16px;padding:10px 12px;margin-bottom:10px">' +
+      '<span style="width:30px;height:30px;border-radius:10px;background:#1B6E3C;color:#fff;display:grid;place-items:center;flex:0 0 30px">' + ic('wave', 17) + '</span>' +
+      '<div style="flex:1;min-width:0" onclick="YN.waOpen()"><b style="display:block;font-size:12.8px;color:#12522C">تابع قناة واتساب</b><small style="display:block;font-size:11.5px;color:#3D7A57;margin-top:2px">كل جديد في يلا نذاكر يوصلك أول بأول</small></div>' +
+      '<span onclick="YN.waOpen()" style="background:#1B6E3C;color:#fff;border-radius:10px;padding:7px 11px;font-size:11.5px;font-weight:700;white-space:nowrap">تابع</span>' +
+      '<span onclick="YN.waBarOff()" style="color:#3D7A57;padding:2px 4px;font-size:16px;line-height:1">×</span></div>';
+  }
+
+  function showWa() {
+    var old = document.getElementById('waov'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'waov';
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:80;background:rgba(10,36,64,.55);display:flex;align-items:flex-end;justify-content:center;padding:14px');
+    d.innerHTML = '<div style="width:100%;max-width:430px;background:#fff;border-radius:22px;padding:20px 18px 16px;text-align:center;box-shadow:0 18px 50px rgba(10,36,64,.25)">' +
+      '<div style="width:52px;height:52px;border-radius:16px;background:#E7F6EE;color:#1B6E3C;display:grid;place-items:center;margin:0 auto 12px">' + ic('wave', 26) + '</div>' +
+      '<b style="display:block;font-size:15.5px;color:var(--nv)">تابعنا على واتس</b>' +
+      '<p style="font-size:12.8px;color:var(--mut);line-height:1.8;margin:8px 2px 14px">كل جديد في يلا نذاكر: دروس جديدة، ملخصات، وتنبيهات الامتحانات — توصلك على واتس.</p>' +
+      '<button class="btn" style="width:100%" onclick="YN.waGo()">تابعنا على واتس</button>' +
+      '<button class="btn gh" style="width:100%;margin-top:8px" onclick="YN.waLater()">بعدين</button></div>';
+    document.body.appendChild(d);
+  }
+  function waGo() {
+    var l = waLink(); LS('yn_wa_seen', '1');
+    var ov = document.getElementById('waov'); if (ov) ov.remove();
+    if (l) { try { window.open(l, '_blank'); } catch (e) { location.href = l; } }
+  }
+  function waLater() { LS('yn_wa_seen', '1'); var ov = document.getElementById('waov'); if (ov) ov.remove(); }
+
   function home() {
     setNav('home');
+    setTimeout(function () { try { maybeWa(); } catch (e) { } }, 80);
     var p = pct(), dl = daysLeft(), last = lastLesson();
     var open = tasks().filter(function (t) { return !t.d; }).length;
-    APP.innerHTML = '<div class="top">' +
+    APP.innerHTML = waBar() + '<div class="top">' +
       '<div class="hello"><span>مساء الخير</span><span class="chip gold">' + ic('star', 13) + ' هدف النهاردة <bdi dir="ltr">' + p + '%</bdi></span></div>' +
       '<h1>عايز تعمل إيه النهاردة يا ' + esc(name()) + '؟</h1>' +
       '<div class="chips"><span class="chip">' + ic('bulb', 13) + ' ' + doneCount() + ' من ' + totalLessons() + ' درس</span>' +
@@ -166,7 +210,7 @@
   }
   function subject(i) {
     var s = S()[i]; if (!s) return home();
-    var h = '<div class="hero"><span class="back" onclick="YN.go(YN.subjects)">' + ic('back', 14) + ' كل المواد</span><h1>' + esc(s.ar || s.n) + '</h1></div>';
+    var h = waBar() + '<div class="hero"><span class="back" onclick="YN.go(YN.subjects)">' + ic('back', 14) + ' كل المواد</span><h1>' + esc(s.ar || s.n) + '</h1></div>';
     s.u.forEach(function (u, j) {
       h += '<div class="unit">' + esc(u.n || ('وحدة ' + (j + 1))) + '</div>';
       u.l.forEach(function (l, k) {
@@ -501,7 +545,7 @@
     notes: notes, saveNotes: saveNotes, review: review, stats: stats, search: search, doSearch: doSearch,
     pay: pay, rank: rank, games: games, lab: lab, assistant: assistant, videos: videos,
     library: library, community: community, account: account, editName: editName, privacy: privacy, about: about, delAsk: delAsk,
-    soon: soon, go: go, renderQ: renderQ
+    soon: soon, go: go, renderQ: renderQ, waGo: waGo, waLater: waLater, waSet: waSet, waLink: waLink, waOpen: function () { var l = waLink(); try { window.open(l, '_blank'); } catch (e) { location.href = l; } }, waBarOff: waBarOff
   };
 
   function boot() {
