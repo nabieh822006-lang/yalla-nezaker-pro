@@ -1,5 +1,5 @@
-var C='yn-pro-v2';
-var A=['./','index.html','app.css','app.js','app2.js','app3.js','app4.js','curriculum.js','lang.js','manifest.webmanifest','fonts/sans-arabic.woff2','fonts/kufi-arabic.woff2'];
+var C='yn-pro-v3';
+var A=['./','index.html','app.css','app.js','app2.js','app3.js','app4.js','app5.js','curriculum.js','lang.js','manifest.webmanifest','fonts/sans-arabic.woff2','fonts/kufi-arabic.woff2'];
 self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(A)}).catch(function(){}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.map(function(x){if(x!==C)return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){
