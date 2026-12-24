@@ -185,7 +185,7 @@
     LS('yn_last', JSON.stringify({ i: i, j: j, k: k, t: l[0] }));
     var key = i + '-' + j + '-' + k, sm = sum(i, j, k), bk = book(i, j, k);
     APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(function(){YN.subject(' + i + ')})">' + ic('back', 14) + ' ' + esc(s.ar || s.n) + '</span>' +
-      '<h1>' + esc(l[0]) + '</h1></div>' +
+      '<h1 dir="auto">' + esc(l[0]) + '</h1></div>' +
       '<div class="body">' + clean(l[1]) + '</div>' +
       (sm ? '<div class="sum">' + clean(sm) + '</div>' : '') +
       (bk ? '<div class="body" style="margin-top:10px">' + clean(bk) + '</div>' : '') +
