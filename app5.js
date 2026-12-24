@@ -194,7 +194,7 @@
       return '<button onclick="YNAI.tab(\'' + k + '\')" style="white-space:nowrap;border:1px solid ' + (on ? 'var(--nv)' : 'var(--bd)') + ';background:' + (on ? 'var(--nv)' : '#fff') + ';color:' + (on ? '#fff' : 'var(--nv)') + ';border-radius:999px;padding:8px 12px;font-family:inherit;font-size:12.5px">' + kindName(k) + '</button>';
     }).join('') + '</div>';
     h += '<div class="card">' + render(ST.tab, d[ST.tab]) + '</div>';
-    h += '<button class="btn" onclick="YNAI.save()">' + ic('save', 18) + ' احفظ في الدرس</button>';
+    h += '<button class="btn" onclick="YNAI.save()">' + ic('save', 18) + (ST.lesson === '__bag' ? ' احفظ في شنطتي' : ' احفظ في الدرس') + '</button>';
     h += '<button class="btn gh" onclick="YNAI.saveAll()">احفظ كل الأقسام</button>';
     APP.innerHTML = h; window.scrollTo(0, 0);
   }
