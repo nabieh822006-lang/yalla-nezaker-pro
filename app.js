@@ -232,7 +232,7 @@
     APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' خروج</span><h1>' + esc(Q.title) + '</h1></div>' +
       '<div class="prog"><i style="width:' + w + '%"></i></div>' +
       '<div class="qhead"><span>سؤال ' + (Q.i + 1) + ' من ' + Q.list.length + '</span><span>' + Q.right + ' صح</span></div>' +
-      '<div class="qtext">' + esc(q.t) + '</div>' +
+      '<div class="qtext" dir="auto">' + esc(q.t) + '</div>' +
       q.o.map(function (o, idx) { return '<div class="opt" data-i="' + idx + '" onclick="YN.pick(this)"><span>' + esc(o) + '</span></div>'; }).join('');
     window.scrollTo(0, 0);
   }
@@ -285,7 +285,7 @@
     APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' خروج</span><h1>كروت مراجعة</h1></div>' +
       '<div class="qhead"><span>كارت ' + (C.i + 1) + ' من ' + C.list.length + '</span></div>' +
       '<div class="card" style="min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center">' +
-      '<div style="font-size:16px;font-weight:700;line-height:1.7">' + esc(q[0]) + '</div>' +
+      '<div dir="auto" style="font-size:16px;font-weight:700;line-height:1.7">' + esc(q[0]) + '</div>' +
       '<div id="ans" style="display:none;font-size:15px;color:var(--ok);font-weight:800">' + esc(q[1]) + '</div></div>' +
       '<button class="btn" id="flip" onclick="YN.flip()">اقلب الكارت</button>' +
       '<button class="btn gh" onclick="YN.nextCard()">الكارت اللي بعده</button>';
