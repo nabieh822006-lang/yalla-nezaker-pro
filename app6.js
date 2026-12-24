@@ -34,7 +34,7 @@
     var sc = JS('yn_scores', {});
     Object.keys(sc).forEach(function (k) {
       var id = String(k).replace(/[^0-9a-zA-Z_-]/g, '_');
-      d.doc('results/' + u + '/items/' + id).set({ key: k, score: sc[k], at: Date.now() }, { merge: true }).catch(function () { });
+      d.doc('results/' + u + '/items/' + id).set({ key: k, score: sc[k], at: Date.now(), wrong: (JS('yn_wrong', {})[k] || []).slice(0, 12) }, { merge: true }).catch(function () { });
     });
     d.doc('presence/' + u).set({ at: Date.now(), name: LS('yn_name') || 'طالب' }, { merge: true }).catch(function () { });
   }
@@ -43,6 +43,7 @@
   /* ===== أدوات عرض ===== */
   function bar(p) { p = Math.max(0, Math.min(100, p | 0)); return '<div style="height:9px;background:#EDF1F6;border-radius:9px;overflow:hidden;margin-top:6px"><div style="height:100%;width:' + p + '%;background:linear-gradient(90deg,#0A2440,#1E4B78)"></div></div>'; }
   function stat(t, v) { return '<div class="tile"><b style="font-size:19px;color:var(--nv)">' + esc(v) + '</b><small>' + esc(t) + '</small></div>'; }
+  function roleAr(r) { return ({ student: 'طالب', teacher: 'مدرس', parent: 'ولي أمر', admin: 'إدارة' })[r] || 'طالب'; }
   function gate(msg) { return '<div class="card" style="text-align:center;padding:26px"><div style="color:#B23">' + ic('lock', 26) + '</div><b style="display:block;font-size:14px;margin-top:8px">' + esc(msg) + '</b></div>'; }
 
   /* ===== لوحة ولي الأمر ===== */
@@ -128,23 +129,54 @@
     d.doc('users/' + uid()).get().then(function (s) { me = s.exists ? (s.data().name || '') : ''; subs = (s.exists && s.data().subjects) || []; return d.collection('enrollments').where('teacher', '==', uid()).get(); })
       .then(function (q) { var ps = []; q.forEach(function (x) {
         var sid = x.data().student, subj = x.data().subject;
-        ps.push(Promise.all([d.doc('progress/' + sid).get(), d.doc('users/' + sid).get()]).then(function (r) {
-          rows.push({ id: sid, subject: subj, prog: r[0].exists ? (r[0].data() || {}) : {}, name: r[1].exists ? ((r[1].data() || {}).name || '') : '' });
-        }).catch(function () { rows.push({ id: sid, subject: subj, prog: {}, name: '' }); }));
+        ps.push(Promise.all([d.doc('progress/' + sid).get(), d.doc('users/' + sid).get(),
+          d.doc('results/' + sid).collection('items').orderBy('at', 'desc').limit(20).get().catch(function () { return { forEach: function () { } }; })]).then(function (r) {
+          var res = []; r[2].forEach(function (y) { res.push(y.data() || {}); });
+          rows.push({ id: sid, subject: subj, prog: r[0].exists ? (r[0].data() || {}) : {}, name: r[1].exists ? ((r[1].data() || {}).name || '') : '', results: res });
+        }).catch(function () { rows.push({ id: sid, subject: subj, prog: {}, name: '', results: [] }); }));
       }); return Promise.all(ps); })
       .then(function () { render(); }).catch(function () { render(); });
     function render() {
       var h = '<div class="card"><b style="font-size:14px">' + esc(me || 'المدرس') + '</b><small style="display:block;color:var(--mut);font-size:12px;margin-top:4px">' + (subs.length ? 'المواد: ' + esc(subs.join(' · ')) : 'مفيش مواد متعيّنة — كلّم الإدارة') + '</small></div>';
       if (!rows.length) h += '<div class="card" style="text-align:center;padding:22px"><small style="color:var(--mut);font-size:12.5px">مفيش طلبة متسجلين في موادك لسه</small></div>';
       else h += '<div class="card"><b style="font-size:14px">طلبتي (' + rows.length + ')</b>' + rows.map(function (r) {
-        var done = r.prog.done || {}, k = Object.keys(done).length;
-        return '<div class="row" style="margin-top:8px"><i>' + ic('user', 16) + '</i><div style="flex:1"><b style="font-size:13px">' + esc(r.name || (r.id.slice(0, 6) + '…')) + '</b><small>' + esc(r.subject || '') + ' · ' + k + ' درس مخلص</small></div></div>';
+        var done = r.prog.done || {}, k = Object.keys(done).length, sc = (r.results || []).filter(function (x) { return typeof x.score === 'number'; });
+        var avg = sc.length ? Math.round(sc.reduce(function (a, b) { return a + b.score; }, 0) / sc.length) : 0;
+        return '<div class="row" style="margin-top:8px" onclick="YNP.student(\'' + r.id + '\')"><i>' + ic('user', 16) + '</i><div style="flex:1"><b style="font-size:13px">' + esc(r.name || (r.id.slice(0, 6) + '…')) + '</b><small>' + esc(r.subject || '') + ' · ' + k + ' درس مخلص · متوسط ' + avg + '٪</small></div><span style="color:var(--mut)">' + ic('back', 16) + '</span></div>';
       }).join('') + '</div>';
-      h += '<div class="card" style="border-color:#F3E2BC;background:#FFFBEF"><b style="font-size:13.5px">إحصائيات الأسئلة اللي بيغلطوا فيها</b><p style="font-size:12.5px;color:#7A5A18;line-height:1.8;margin:8px 0 0">بتظهر لما نتائج الامتحانات تتزامن مع السيرفر (مرحلة ١) — وقتها هتلاقي هنا أكتر الأسئلة اللي الطلبة بتغلط فيها في مادتك.</p></div>';
+      var wc = {};
+      rows.forEach(function (r) { (r.results || []).forEach(function (x) { (x.wrong || []).forEach(function (q) { wc[q] = (wc[q] || 0) + 1; }); }); });
+      var top = Object.keys(wc).sort(function (a, b) { return wc[b] - wc[a]; }).slice(0, 6);
+      h += '<div class="card"><b style="font-size:14px">أكتر أسئلة بيغلطوا فيها</b>' + (top.length ? top.map(function (q) {
+        return '<div class="row" style="margin-top:8px"><i>' + ic('warn', 16) + '</i><div style="flex:1"><b dir="auto" style="font-size:12.8px;display:block;text-align:start">' + esc(q) + '</b><small>' + wc[q] + ' طالب غلط فيها</small></div></div>';
+      }).join('') : '<small style="color:var(--mut);font-size:12.5px;display:block;margin-top:8px">لسه مفيش نتائج كفاية — بتتجمع لما الطلبة يمتحنوا وهم مسجلين دخول</small>') + '</div>';
       screen('لوحة المدرس', h);
     }
   }
 
+  function student(sid) {
+    var d = db(); if (!d) return screen('تقرير طالب', gate('محتاج اتصال بالإنترنت'));
+    screen('تقرير طالب', '<div class="card" style="text-align:center;padding:22px"><small style="color:var(--mut);font-size:12px">بنجيب التقرير…</small></div>');
+    var nm = '', prog = {}, res = [];
+    d.doc('users/' + sid).get().then(function (s) { nm = s.exists ? ((s.data() || {}).name || 'طالب') : 'طالب'; return d.doc('progress/' + sid).get(); })
+      .then(function (s) { prog = s.exists ? (s.data() || {}) : {}; return d.doc('results/' + sid).collection('items').orderBy('at', 'desc').limit(30).get(); })
+      .then(function (q) { q.forEach(function (x) { res.push(x.data() || {}); }); render(); }).catch(function () { render(); });
+    function render() {
+      var done = prog.done || {}, subs = window.S || [], tot = 0, dn = 0;
+      var per = subs.map(function (s, i) { var t = 0, k = 0; s.u.forEach(function (u, j) { u.l.forEach(function (l, kk) { t++; if (done[i + '-' + j + '-' + kk]) k++; }); }); tot += t; dn += k; return { n: s.ar || s.n, t: t, k: k, p: t ? Math.round(k / t * 100) : 0 }; });
+      var sc = res.filter(function (x) { return typeof x.score === 'number'; });
+      var avg = sc.length ? Math.round(sc.reduce(function (a, b) { return a + b.score; }, 0) / sc.length) : 0;
+      var h = '<div class="card" style="text-align:center;padding:18px"><b style="font-size:16px">' + esc(nm) + '</b><small style="display:block;color:var(--mut);font-size:12px;margin-top:4px">' + (tot ? Math.round(dn / tot * 100) : 0) + '٪ من المنهج · متوسط ' + avg + '٪ · ' + sc.length + ' امتحان</small></div>';
+      h += '<div class="card"><b style="font-size:14px">المستوى في كل مادة</b>' + per.map(function (x) { return '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>' + esc(x.n) + '</span><span style="color:var(--mut)">' + x.k + '/' + x.t + '</span></div>' + bar(x.p) + '</div>'; }).join('') + '</div>';
+      h += '<div class="card"><b style="font-size:14px">آخر الامتحانات</b>' + (sc.length ? sc.slice(0, 8).map(function (x) {
+        return '<div class="row" style="margin-top:6px"><i>' + ic('check', 16) + '</i><div><b style="font-size:12.8px">' + esc(String(x.key || '')) + '</b><small>' + x.score + '٪ · ' + (x.at ? new Date(x.at).toLocaleDateString('ar-EG') : '') + '</small></div></div>';
+      }).join('') : '<small style="color:var(--mut);font-size:12.5px;display:block;margin-top:8px">مفيش امتحانات لسه</small>') + '</div>';
+      var wr = {}; res.forEach(function (x) { (x.wrong || []).forEach(function (q) { wr[q] = (wr[q] || 0) + 1; }); });
+      var top = Object.keys(wr).sort(function (a, b) { return wr[b] - wr[a]; }).slice(0, 5);
+      h += '<div class="card"><b style="font-size:14px">أسئلة بيغلط فيها</b>' + (top.length ? top.map(function (q) { return '<div class="row" style="margin-top:6px"><i>' + ic('warn', 16) + '</i><div><b dir="auto" style="font-size:12.6px;display:block;text-align:start">' + esc(q) + '</b><small>' + wr[q] + ' مرة</small></div></div>'; }).join('') : '<small style="color:var(--mut);font-size:12.5px;display:block;margin-top:8px">مفيش أخطاء مسجّلة</small>') + '</div>';
+      screen('تقرير ' + nm, h);
+    }
+  }
   /* ===== لوحة الإدارة ===== */
   function admin() {
     if (!uid()) return screen('لوحة الإدارة', gate('سجّل دخول بحساب الإدارة'));
@@ -157,9 +189,9 @@
     function render() {
       var online = Object.keys(pres).filter(function (k) { return Date.now() - pres[k] < 3 * 60000; }).length;
       var banned = users.filter(function (u) { return u.banned; }).length;
-      var h = '<div class="three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">' + stat('طلبة', users.filter(function (u) { return u.role === 'student'; }).length) + stat('أونلاين', online) + stat('بان', banned) + '</div>';
+      var h = '<div class="three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">' + stat('طلبة (من إجمالي ' + users.length + ')', users.filter(function (u) { return u.role === 'student'; }).length) + stat('أونلاين', online) + stat('محظورين', banned) + '</div>';
       h += '<div class="card"><b style="font-size:14px">المستخدمين</b>' + (users.length ? users.map(function (u) {
-        return '<div class="row" style="margin-top:8px"><i>' + ic('user', 16) + '</i><div style="flex:1"><b style="font-size:13px">' + esc(u.name || u.id.slice(0, 6)) + '</b><small>' + esc(u.role || 'student') + (u.banned ? ' · محظور' : '') + (Date.now() - (pres[u.id] || 0) < 3 * 60000 ? ' · أونلاين' : '') + '</small></div>' +
+        return '<div class="row" style="margin-top:8px"><i>' + ic('user', 16) + '</i><div style="flex:1"><b style="font-size:13px">' + esc(u.name || u.id.slice(0, 6)) + '</b><small>' + esc(roleAr(u.role)) + (u.banned ? ' · محظور' : '') + (Date.now() - (pres[u.id] || 0) < 3 * 60000 ? ' · أونلاين' : '') + '</small></div>' +
           '<span onclick="YNP.ban(\'' + u.id + '\',' + (u.banned ? 'false' : 'true') + ')" style="font-size:12px;color:' + (u.banned ? '#1B6E3C' : '#B23') + ';padding:6px">' + (u.banned ? 'فك الباند' : 'باند') + '</span></div>';
       }).join('') : '<small style="color:var(--mut);font-size:12.5px;display:block;margin-top:8px">مفيش مستخدمين لسه</small>') + '</div>';
       screen('لوحة الإدارة', h);
@@ -170,7 +202,7 @@
     d.doc('users/' + id).set({ banned: v }, { merge: true }).then(function () { toast(v ? 'اتحظر' : 'اتفك'); admin(); }).catch(function () { toast('مش قادر — راجع صلاحياتك'); });
   }
 
-  window.YNP = { parent: parent, linkChild: linkChild, unlink: unlink, teacher: teacher, admin: admin, ban: ban, sync: syncNow, _db: null, _api: API, _setDb: function (x) { API.db = x; } };
+  window.YNP = { student: student, parent: parent, linkChild: linkChild, unlink: unlink, teacher: teacher, admin: admin, ban: ban, sync: syncNow, _db: null, _api: API, _setDb: function (x) { API.db = x; } };
   YN.parent = parent; YN.teacher = teacher; YN.admin = admin;
   window.YN = YN;
 
