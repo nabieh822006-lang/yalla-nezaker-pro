@@ -17,7 +17,10 @@
     { id: 'bricks-en-p8', t: 'Counting Bricks for Openings — Part 8', s: 'Plasterer and Drywall Installer · Lesson 6', src: 'video/lesson-bricks-en-p8.mp4', len: '3:13', s_i: 2, u: 2, l: 12 },
     { id: 'l7-materials', t: 'Moisture and Water Insulation — Materials', s: 'Plasterer and Drywall Installer · Lesson 7', src: 'video/lesson-l7-p1.mp4', len: '2:50', s_i: 2, u: 2, l: 9 },
     { id: 'l7-steps', t: 'Moisture and Water Insulation — Steps of the Work', s: 'Plasterer and Drywall Installer · Lesson 7', src: 'video/lesson-l7-p2.mp4', len: '2:22', s_i: 2, u: 2, l: 9 },
-    { id: 'l7-defects', t: 'Moisture and Water Insulation — Defects and Repair', s: 'Plasterer and Drywall Installer · Lesson 7', src: 'video/lesson-l7-p3.mp4', len: '2:21', s_i: 2, u: 2, l: 9 }
+    { id: 'l7-defects', t: 'Moisture and Water Insulation — Defects and Repair', s: 'Plasterer and Drywall Installer · Lesson 7', src: 'video/lesson-l7-p3.mp4', len: '2:21', s_i: 2, u: 2, l: 9 },
+    { id: 'ict11-p1', t: 'Information and Media — Part 1: Data, Information, Knowledge', s: 'ICT · Lesson 1.1', src: 'video/lesson-ict1-p1.mp4', len: '4:01', s_i: 7, u: 0, l: 0 },
+    { id: 'ict11-p2', t: 'Information and Media — Part 2: Media', s: 'ICT · Lesson 1.1', src: 'video/lesson-ict1-p2.mp4', len: '2:56', s_i: 7, u: 0, l: 0 },
+    { id: 'ict11-p3', t: 'Information and Media — Part 3: Properties of Information', s: 'ICT · Lesson 1.1', src: 'video/lesson-ict1-p3.mp4', len: '2:49', s_i: 7, u: 0, l: 0 },
   ];
 
   function studio() {
