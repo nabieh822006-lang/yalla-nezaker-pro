@@ -275,7 +275,7 @@
     return { subject: String((s.ar || s.n) || '').slice(0, 200), lesson: les_txt.slice(0, 3000) };
   }
   function k2(l) { return l && l.k != null ? l.k : 0; }
-  function ctxLabel() { var c = chatCtx(); return c.subject ? (c.subject + (c.lesson ? ' — ' + c.lesson : '')) : ''; }
+  function ctxLabel() { var c = chatCtx(); if (!c.subject) return ''; var t = String(c.lesson || '').split(':')[0]; return c.subject + (t ? ' — ' + t.slice(0, 42) : ''); }
   function mdLite(t) {
     var x = esc(String(t || ''));
     x = x.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
