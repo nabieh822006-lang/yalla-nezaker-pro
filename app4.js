@@ -205,7 +205,7 @@
       h += VIDS.map(function (v) {
         return '<div class="card" style="margin-bottom:10px" onclick="YN.go(function(){YNS.play(\'' + v.id + '\')})">' +
           '<div style="display:flex;align-items:center;gap:12px"><span style="width:44px;height:44px;border-radius:14px;background:var(--nv);color:#fff;display:grid;place-items:center;flex:0 0 44px">' + ic('play', 18) + '</span>' +
-          '<div style="flex:1;min-width:0"><b style="font-size:14px;line-height:1.45;display:block">' + esc(v.t) + '</b><small style="display:block;color:var(--mut);font-size:12px;margin-top:4px">' + esc(v.s) + ' · ' + v.len + '</small></div></div></div>';
+          '<div style="flex:1;min-width:0"><b dir="auto" style="font-size:14px;line-height:1.45;display:block;text-align:start">' + esc(v.t) + '</b><small style="display:block;color:var(--mut);font-size:12px;margin-top:4px">' + esc(v.s) + ' · ' + v.len + '</small></div></div></div>';
       }).join('');
     }
     APP.innerHTML = h;
@@ -215,11 +215,12 @@
     var v = VIDS.filter(function (x) { return x.id === id; })[0];
     if (!v) return studio();
     setNav('home');
-    APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(YNS.studio)">' + ic('back', 14) + ' الاستوديو</span><h1 style="font-size:17px">' + esc(v.t) + '</h1></div>' +
+    var desc = v.desc || '';
+    APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(YNS.studio)">' + ic('back', 14) + ' الاستوديو</span><h1 dir="auto" style="font-size:17px;text-align:start">' + esc(v.t) + '</h1></div>' +
       '<div class="card" style="padding:0;overflow:hidden;background:#000"><video id="vplayer" controls playsinline preload="metadata" style="width:100%;display:block" src="' + v.src + '"></video></div>' +
-      '<div class="card" style="margin-top:10px"><b style="font-size:14px">' + esc(v.s) + '</b>' +
-      '<p style="font-size:13px;color:var(--mut);line-height:1.8;margin:8px 0 0">Part 1: what a wall is, load-bearing and partition walls, the parts of a wall, Egyptian brick size, and what bonding means. Arabic subtitles burned in.</p>' +
-      '<button class="btn" onclick="YN.go(function(){YN.lesson(' + v.s_i + ',' + v.u + ',' + v.l + ')})">افتح الدرس المكتوب</button></div>';
+      '<div class="card" style="margin-top:10px"><b dir="auto" style="font-size:14px;display:block;text-align:start">' + esc(v.s) + '</b>' +
+      (desc ? '<p dir="auto" style="font-size:13px;color:var(--mut);line-height:1.8;margin:8px 0 0;text-align:start">' + esc(desc) + '</p>' : '') +
+      '<button class="btn" style="margin-top:12px" onclick="YN.go(function(){YN.lesson(' + v.s_i + ',' + v.u + ',' + v.l + ')})">افتح الدرس المكتوب</button></div>';
     window.scrollTo(0, 0);
   }
   window.YNS = { studio: studio, play: play };
