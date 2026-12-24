@@ -206,7 +206,7 @@
       qs.push({ t: x.q[0], o: opts, c: x.q[1], ref: x.ref });
     });
     if (!qs.length) { toast('مفيش أسئلة في الدرس ده'); return; }
-    Q = { list: qs, i: 0, right: 0, title: title, key: key };
+    Q = { list: qs, i: 0, right: 0, title: title, key: key, wrong: [] };
     renderQ();
   }
   function quiz(i, j, k) {
@@ -244,13 +244,14 @@
       if (o.textContent.trim() === q.c) o.className = 'opt ok';
       else if (o === el) o.className = 'opt no';
     });
-    if (v === q.c) Q.right++;
+    if (v === q.c) Q.right++; else { try { Q.wrong.push(String(q.t).slice(0, 160)); } catch (e) {} }
     setTimeout(function () { Q.i++; renderQ(); }, 900);
   }
   function resultQ() {
     var p = Math.round(Q.right / Q.list.length * 100);
     if (Q.key && p >= 60) markDone(Q.key);
     var sc = scores(); sc[Q.key || 'exam'] = Math.max(sc[Q.key || 'exam'] || 0, p); LS('yn_scores', JSON.stringify(sc));
+    try { var wr = JS('yn_wrong', {}); wr[Q.key || 'exam'] = (Q.wrong || []).slice(0, 20); LS('yn_wrong', JSON.stringify(wr)); } catch (e) {}
     APP.innerHTML = '<div class="hero"><h1>نتيجتك</h1></div>' +
       '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:44px;font-weight:800;color:var(--nv)">' + p + '%</div>' +
       '<p style="color:var(--mut);font-size:13.5px">' + Q.right + ' صح من ' + Q.list.length + '</p>' +
