@@ -109,13 +109,13 @@
       '</div>' +
 
       '<div class="three">' +
-        '<div class="q3" onclick="YN.go(YN.assistant)"><i>' + ic('bulb', 17) + '</i><b>المساعد الذكي</b><small>قريبًا</small></div>' +
+        '<div class="q3" onclick="YN.go(YN.assistant)"><i>' + ic('bulb', 17) + '</i><b>المساعد الذكي</b><small>اسأل أي حاجة</small></div>' +
         '<div class="q3" onclick="YN.go(YN.subjects)"><i>' + ic('book', 17) + '</i><b>ملفاتي بالمادة</b><small>شنطة كل مادة</small></div>' +
         '<div class="q3" onclick="YN.go(YN.tasksPage)"><i>' + ic('task', 17) + '</i><b>مهامي</b><small>رتّب يومك</small></div>' +
       '</div>' +
 
       '<h2 class="h">الأقسام</h2><div class="secs">' +
-        sec('bulb', 'الشرح والفهم', 'اسأل عن درسك وافهمه', 'YN.assistant', 1) +
+        sec('bulb', 'الشرح والفهم', 'اسأل عن درسك وافهمه', 'YN.assistant') +
         sec('book', 'منهجي', 'كتب جاهزة للمذاكرة', 'YN.subjects') +
         sec('list', 'مراجعة الامتحان', 'راجع درسك قبل الامتحان', 'YN.examReview') +
         sec('exam', 'الواجب والامتحانات', 'حل واختبر نفسك', 'YN.examPick') +
