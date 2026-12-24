@@ -1,0 +1,193 @@
+/* يلا نذاكر — المزامنة + لوحات ولي الأمر والمدرس والإدارة */
+(function () {
+  var YN = window.YN || {};
+  var APP = document.getElementById('app');
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function LS(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function JS(k, d) { try { var v = JSON.parse(LS(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function toast(m) { var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.className = 'on'; clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, 2200); }
+  function ic(n, s) { s = s || 20; var d = { back: '<path d="M9 6l6 6-6 6"/>', user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>', lock: '<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>', warn: '<path d="M12 4 21 19H3z"/><path d="M12 10v4M12 17h.01"/>', people: '<circle cx="9" cy="9" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17.5" cy="10" r="2.4"/><path d="M15 19a5 5 0 0 1 6.5-4"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>' }[n] || ''; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+
+  var FBCFG = { apiKey: 'AIzaSyBU-yVhdMtaXyos7CqLsp30CWb3JODPIZI', authDomain: 'yalla-nezaker.firebaseapp.com', projectId: 'yalla-nezaker', storageBucket: 'yalla-nezaker.firebasestorage.app', messagingSenderId: '649053921597', appId: '1:649053921597:web:df5810c8f3fc1252f5e554' };
+  var API = { db: null };
+  function db() {
+    if (API.db) return API.db;
+    try { if (!window.firebase) return null; if (!firebase.apps.length) firebase.initializeApp(FBCFG); API.db = firebase.firestore(); return API.db; } catch (e) { return null; }
+  }
+  function uid() { return LS('yn_uid') || ''; }
+  function myRole() { return LS('yn_role') || ''; }
+
+  /* ===== المزامنة ===== */
+  var lastSig = '';
+  function sig() { return [LS('yn_done') || '', LS('yn_xp') || '', LS('yn_scores') || ''].join('|'); }
+  function code6(u) { var h = 0, s = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < u.length; i++) h = (h * 31 + u.charCodeAt(i)) % 99991; for (var k = 0; k < 6; k++) { h = (h * 7 + 13) % 99991; o += s[h % s.length]; } return o; }
+  function syncNow(force) {
+    var d = db(), u = uid(); if (!d || !u) return;
+    if (!force && sig() === lastSig) { d.doc('presence/' + u).set({ at: Date.now() }, { merge: true }).catch(function () { }); return; }
+    lastSig = sig();
+    d.doc('users/' + u).get().then(function (snap) {
+      if (!snap.exists) return d.doc('users/' + u).set({ name: LS('yn_name') || 'طالب', email: LS('yn_email') || '', role: 'student', parentCode: code6(u), createdAt: Date.now() }, { merge: true });
+      var r = (snap.data() || {}).role; if (r) LS('yn_role', r);
+      return null;
+    }).catch(function () { });
+    d.doc('progress/' + u).set({ done: JS('yn_done', {}), xp: +LS('yn_xp') || 0, updatedAt: Date.now() }, { merge: true }).catch(function () { });
+    var sc = JS('yn_scores', {});
+    Object.keys(sc).forEach(function (k) {
+      var id = String(k).replace(/[^0-9a-zA-Z_-]/g, '_');
+      d.doc('results/' + u + '/items/' + id).set({ key: k, score: sc[k], at: Date.now() }, { merge: true }).catch(function () { });
+    });
+    d.doc('presence/' + u).set({ at: Date.now(), name: LS('yn_name') || 'طالب' }, { merge: true }).catch(function () { });
+  }
+  function startSync() { setInterval(function () { try { syncNow(false); } catch (e) { } }, 20000); setTimeout(function () { try { syncNow(true); } catch (e) { } }, 2500); }
+
+  /* ===== أدوات عرض ===== */
+  function bar(p) { p = Math.max(0, Math.min(100, p | 0)); return '<div style="height:9px;background:#EDF1F6;border-radius:9px;overflow:hidden;margin-top:6px"><div style="height:100%;width:' + p + '%;background:linear-gradient(90deg,#0A2440,#1E4B78)"></div></div>'; }
+  function stat(t, v) { return '<div class="tile"><b style="font-size:19px;color:var(--nv)">' + esc(v) + '</b><small>' + esc(t) + '</small></div>'; }
+  function gate(msg) { return '<div class="card" style="text-align:center;padding:26px"><div style="color:#B23">' + ic('lock', 26) + '</div><b style="display:block;font-size:14px;margin-top:8px">' + esc(msg) + '</b></div>'; }
+
+  /* ===== لوحة ولي الأمر ===== */
+  function parent() {
+    if (!uid()) return screen('لوحة ولي الأمر', '<div class="card"><b style="font-size:14px">محتاج تسجيل دخول</b><p style="font-size:12.5px;color:var(--mut);line-height:1.8;margin:8px 0 12px">سجّل دخول بحساب ولي الأمر الأول، وبعدها تدخل كود ابنك.</p><button class="btn" onclick="YN.go(function(){YNX.auth(\'login\')})">تسجيل الدخول</button></div>');
+    var child = LS('yn_parent_child') || '';
+    if (!child) return parentCode();
+    dash(child);
+  }
+  function screen(t, h) {
+    APP.innerHTML = '<div class="hero"><span class="back" onclick="YN.go(YN.home)">' + ic('back', 14) + ' الرئيسية</span><h1>' + esc(t) + '</h1></div>' + h;
+    window.scrollTo(0, 0);
+  }
+  function parentCode() {
+    screen('لوحة ولي الأمر', '<div class="card"><b style="font-size:14px">ادخل كود ابنك</b>' +
+      '<p style="font-size:12.5px;color:var(--mut);line-height:1.8;margin:8px 0 10px">الكود ٦ حروف/أرقام، بتلاقيه في حساب ابنك في التطبيق (شاشة حسابي).</p>' +
+      '<input id="pcode" maxlength="6" dir="ltr" style="width:100%;padding:13px;border-radius:12px;border:1px solid var(--bd);font-family:inherit;font-size:18px;letter-spacing:6px;text-align:center;text-transform:uppercase">' +
+      '<button class="btn" onclick="YNP.linkChild()">ربط ومتابعة</button><div id="perr" style="font-size:12.5px;color:#B23;margin-top:8px"></div></div>');
+  }
+  function linkChild() {
+    var v = ((document.getElementById('pcode') || {}).value || '').trim().toUpperCase();
+    var d = db(); var e = document.getElementById('perr');
+    if (v.length !== 6) { if (e) e.textContent = 'الكود ٦ حروف بالظبط'; return; }
+    if (!d) { if (e) e.textContent = 'محتاج اتصال بالإنترنت'; return; }
+    d.doc('parentCodes/' + v).get().then(function (s) {
+      if (!s.exists) throw new Error('الكود مش موجود — راجع ابنك');
+      var cu = s.data().uid; LS('yn_parent_child', cu);
+      var id = uid() + '_' + cu;
+      return d.doc('parentLinks/' + id).set({ student: cu, parent: uid(), at: Date.now() }, { merge: true }).then(function () { dash(cu); });
+    }).catch(function (err) { if (e) e.textContent = err.message || 'مش عارف أتحقق من الكود'; });
+  }
+  function dash(cu) {
+    var d = db(); if (!d) return screen('لوحة ولي الأمر', gate('محتاج اتصال بالإنترنت'));
+    screen('متابعة الابن', '<div class="card" style="text-align:center;padding:22px"><small style="color:var(--mut);font-size:12px">بنجيب بيانات الابن…</small></div>');
+    var name = '', prog = {}, rows = [];
+    d.doc('users/' + cu).get().then(function (s) { name = s.exists ? (s.data().name || 'الطالب') : 'الطالب'; return d.doc('progress/' + cu).get(); })
+      .then(function (s) { prog = s.exists ? (s.data() || {}) : {}; return d.doc('results/' + cu).collection('items').orderBy('at', 'desc').limit(60).get(); })
+      .then(function (q) { q.forEach(function (x) { rows.push(x.data() || {}); }); render(); })
+      .catch(function () { render(); });
+    function render() {
+      var done = prog.done || {}, subs = window.S || [], tot = 0, dn = 0;
+      var perSub = subs.map(function (s, i) {
+        var t = 0, k = 0;
+        s.u.forEach(function (u, j) { u.l.forEach(function (l, kk) { t++; if (done[i + '-' + j + '-' + kk]) k++; }); });
+        tot += t; dn += k;
+        return { n: s.ar || s.n, t: t, k: k, p: t ? Math.round(k / t * 100) : 0 };
+      });
+      var avg = 0, cnt = 0; rows.forEach(function (r) { if (typeof r.score === 'number') { avg += r.score; cnt++; } });
+      avg = cnt ? Math.round(avg / cnt) : 0;
+      var weak = {}; rows.forEach(function (r) { if (r.score != null && r.score < 60 && r.key) weak[r.key] = (weak[r.key] || 0) + 1; });
+      var weakList = Object.keys(weak).sort(function (a, b) { return weak[b] - weak[a]; }).slice(0, 5);
+      var days = {}; rows.forEach(function (r) { if (r.at) days[new Date(r.at).toDateString()] = 1; });
+      var week = 0, d7 = Date.now() - 7 * 86400000; rows.forEach(function (r) { if (r.at && r.at > d7) week++; });
+      var h = '<div class="card" style="text-align:center;padding:20px"><div style="width:56px;height:56px;border-radius:18px;background:var(--nv);color:#fff;display:grid;place-items:center;margin:0 auto 8px">' + ic('user', 26) + '</div><b style="font-size:16px">' + esc(name) + '</b><small style="display:block;color:var(--mut);font-size:12px;margin-top:4px">' + (prog.updatedAt ? 'آخر تحديث: ' + new Date(prog.updatedAt).toLocaleDateString('ar-EG') : 'لسه مفيش نشاط') + '</small></div>';
+      h += '<div class="three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">' + stat('إنجاز المنهج', (tot ? Math.round(dn / tot * 100) : 0) + '%') + stat('متوسط الدرجات', avg + '%') + stat('امتحانات الأسبوع', week) + '</div>';
+      h += '<div class="card"><b style="font-size:14px">المستوى في كل مادة</b>' + perSub.map(function (x) {
+        return '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>' + esc(x.n) + '</span><span style="color:var(--mut)">' + x.k + '/' + x.t + ' · ' + x.p + '%</span></div>' + bar(x.p) + '</div>';
+      }).join('') + '</div>';
+      h += '<div class="card"><b style="font-size:14px">نقاط الضعف</b>' + (weakList.length ? weakList.map(function (k) {
+        var p = k.split('-'), s = subs[+p[0]]; var l = s && s.u[+p[1]] && s.u[+p[1]].l[+p[2]];
+        return '<div class="row" style="margin-top:6px"><i>' + ic('warn', 16) + '</i><div><b style="font-size:13px">' + esc(l ? l[0] : k) + '</b><small>' + esc(s ? (s.ar || s.n) : '') + ' · درجات أقل من ٦٠٪</small></div></div>';
+      }).join('') : '<small style="color:var(--mut);font-size:12.5px;display:block;margin-top:8px">مفيش ضعف واضح لحد الآن</small>') + '</div>';
+      h += '<div class="card"><b style="font-size:14px">أيام المذاكرة (آخر ١٤ يوم)</b><div style="display:flex;gap:4px;margin-top:10px;flex-wrap:wrap">' +
+        Array.apply(null, Array(14)).map(function (_, i) {
+          var dt = new Date(Date.now() - (13 - i) * 86400000);
+          var on = !!days[dt.toDateString()];
+          return '<div title="' + dt.toLocaleDateString('ar-EG') + '" style="width:22px;height:22px;border-radius:7px;background:' + (on ? '#0A2440' : '#EDF1F6') + '"></div>';
+        }).join('') + '</div></div>';
+      h += '<div class="card"><b style="font-size:14px">التقرير الأسبوعي</b><p style="font-size:13px;line-height:1.9;margin-top:8px;color:var(--mut)">' +
+        (week ? ('ذاكر ' + week + ' امتحان في آخر ٧ أيام، ومتوسط درجاته ' + avg + '٪. ' + (weakList.length ? 'أهم حاجة يراجعها: ' + esc((function () { var p = weakList[0].split('-'), s = subs[+p[0]]; var l = s && s.u[+p[1]] && s.u[+p[1]].l[+p[2]]; return l ? l[0] : weakList[0]; })()) + '.' : 'مفيش نقطة ضعف واضحة.')) : 'مفيش نشاط في آخر ٧ أيام — يستاهل متابعة.') + '</p></div>';
+      h += '<button class="btn gh" onclick="YNP.unlink()">تغيير الابن</button>';
+      screen('متابعة ' + name, h);
+    }
+  }
+  function unlink() { LS('yn_parent_child', ''); parent(); }
+
+  /* ===== لوحة المدرس ===== */
+  function teacher() {
+    if (!uid()) return screen('لوحة المدرس', gate('سجّل دخول بحساب المدرس'));
+    var d = db(); if (!d) return screen('لوحة المدرس', gate('محتاج اتصال بالإنترنت'));
+    screen('لوحة المدرس', '<div class="card" style="text-align:center;padding:22px"><small style="color:var(--mut);font-size:12px">بنجهّز بيانات مادتك…</small></div>');
+    var me = '', subs = [], rows = [];
+    d.doc('users/' + uid()).get().then(function (s) { me = s.exists ? (s.data().name || '') : ''; subs = (s.exists && s.data().subjects) || []; return d.collection('enrollments').where('teacher', '==', uid()).get(); })
+      .then(function (q) { var ps = []; q.forEach(function (x) {
+        var sid = x.data().student, subj = x.data().subject;
+        ps.push(Promise.all([d.doc('progress/' + sid).get(), d.doc('users/' + sid).get()]).then(function (r) {
+          rows.push({ id: sid, subject: subj, prog: r[0].exists ? (r[0].data() || {}) : {}, name: r[1].exists ? ((r[1].data() || {}).name || '') : '' });
+        }).catch(function () { rows.push({ id: sid, subject: subj, prog: {}, name: '' }); }));
+      }); return Promise.all(ps); })
+      .then(function () { render(); }).catch(function () { render(); });
+    function render() {
+      var h = '<div class="card"><b style="font-size:14px">' + esc(me || 'المدرس') + '</b><small style="display:block;color:var(--mut);font-size:12px;margin-top:4px">' + (subs.length ? 'المواد: ' + esc(subs.join(' · ')) : 'مفيش مواد متعيّنة — كلّم الإدارة') + '</small></div>';
+      if (!rows.length) h += '<div class="card" style="text-align:center;padding:22px"><small style="color:var(--mut);font-size:12.5px">مفيش طلبة متسجلين في موادك لسه</small></div>';
+      else h += '<div class="card"><b style="font-size:14px">طلبتي (' + rows.length + ')</b>' + rows.map(function (r) {
+        var done = r.prog.done || {}, k = Object.keys(done).length;
+        return '<div class="row" style="margin-top:8px"><i>' + ic('user', 16) + '</i><div style="flex:1"><b style="font-size:13px">' + esc(r.name || (r.id.slice(0, 6) + '…')) + '</b><small>' + esc(r.subject || '') + ' · ' + k + ' درس مخلص</small></div></div>';
+      }).join('') + '</div>';
+      h += '<div class="card" style="border-color:#F3E2BC;background:#FFFBEF"><b style="font-size:13.5px">إحصائيات الأسئلة اللي بيغلطوا فيها</b><p style="font-size:12.5px;color:#7A5A18;line-height:1.8;margin:8px 0 0">بتظهر لما نتائج الامتحانات تتزامن مع السيرفر (مرحلة ١) — وقتها هتلاقي هنا أكتر الأسئلة اللي الطلبة بتغلط فيها في مادتك.</p></div>';
+      screen('لوحة المدرس', h);
+    }
+  }
+
+  /* ===== لوحة الإدارة ===== */
+  function admin() {
+    if (!uid()) return screen('لوحة الإدارة', gate('سجّل دخول بحساب الإدارة'));
+    var d = db(); if (!d) return screen('لوحة الإدارة', gate('محتاج اتصال بالإنترنت'));
+    screen('لوحة الإدارة', '<div class="card" style="text-align:center;padding:22px"><small style="color:var(--mut);font-size:12px">بنجيب البيانات…</small></div>');
+    var users = [], pres = {};
+    d.collection('users').limit(60).get().then(function (q) { q.forEach(function (x) { users.push(Object.assign({ id: x.id }, x.data() || {})); }); return d.collection('presence').limit(60).get(); })
+      .then(function (q) { q.forEach(function (x) { pres[x.id] = (x.data() || {}).at || 0; }); render(); })
+      .catch(function () { render(); });
+    function render() {
+      var online = Object.keys(pres).filter(function (k) { return Date.now() - pres[k] < 3 * 60000; }).length;
+      var banned = users.filter(function (u) { return u.banned; }).length;
+      var h = '<div class="three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">' + stat('طلبة', users.filter(function (u) { return u.role === 'student'; }).length) + stat('أونلاين', online) + stat('بان', banned) + '</div>';
+      h += '<div class="card"><b style="font-size:14px">المستخدمين</b>' + (users.length ? users.map(function (u) {
+        return '<div class="row" style="margin-top:8px"><i>' + ic('user', 16) + '</i><div style="flex:1"><b style="font-size:13px">' + esc(u.name || u.id.slice(0, 6)) + '</b><small>' + esc(u.role || 'student') + (u.banned ? ' · محظور' : '') + (Date.now() - (pres[u.id] || 0) < 3 * 60000 ? ' · أونلاين' : '') + '</small></div>' +
+          '<span onclick="YNP.ban(\'' + u.id + '\',' + (u.banned ? 'false' : 'true') + ')" style="font-size:12px;color:' + (u.banned ? '#1B6E3C' : '#B23') + ';padding:6px">' + (u.banned ? 'فك الباند' : 'باند') + '</span></div>';
+      }).join('') : '<small style="color:var(--mut);font-size:12.5px;display:block;margin-top:8px">مفيش مستخدمين لسه</small>') + '</div>';
+      screen('لوحة الإدارة', h);
+    }
+  }
+  function ban(id, v) {
+    var d = db(); if (!d) return toast('محتاج اتصال');
+    d.doc('users/' + id).set({ banned: v }, { merge: true }).then(function () { toast(v ? 'اتحظر' : 'اتفك'); admin(); }).catch(function () { toast('مش قادر — راجع صلاحياتك'); });
+  }
+
+  window.YNP = { parent: parent, linkChild: linkChild, unlink: unlink, teacher: teacher, admin: admin, ban: ban, sync: syncNow, _db: null, _api: API, _setDb: function (x) { API.db = x; } };
+  YN.parent = parent; YN.teacher = teacher; YN.admin = admin;
+  window.YN = YN;
+
+  /* صفوف في شاشة حسابي */
+  var oldAcc = YN.account;
+  if (typeof oldAcc === 'function') {
+    YN.account = function () {
+      oldAcc();
+      try {
+        var box = document.createElement('div');
+        box.innerHTML = '<h2 class="h">لوحات المتابعة</h2>' +
+          '<div class="row" onclick="YN.go(YNP.parent)"><i>' + ic('people', 17) + '</i><div><b>لوحة ولي الأمر</b><small>كود الابن + التقرير الأسبوعي</small></div></div>' +
+          '<div class="row" onclick="YN.go(YNP.teacher)"><i>' + ic('check', 17) + '</i><div><b>لوحة المدرس</b><small>مادتك وطلبتك</small></div></div>' +
+          '<div class="row" onclick="YN.go(YNP.admin)"><i>' + ic('gear', 17) + '</i><div><b>لوحة الإدارة</b><small>الطلبة والحظر والأونلاين</small></div></div>';
+        APP.appendChild(box);
+      } catch (e) { }
+    };
+  }
+  startSync();
+})();
