@@ -11,7 +11,7 @@
 
   /* ===== إعدادات في مكان واحد ===== */
   var CFG = {
-    endpoint: LS('yn_ai_ep') || 'https://yn-ai-proxy.workers.dev/ai',
+    endpoint: LS('yn_ai_ep') || 'https://yalla-nezaker-ai.yousefsayed1422011.workers.dev',
     model: LS('yn_ai_model') || 'gemini-3.5-flash-lite',
     maxMB: 15
   };
